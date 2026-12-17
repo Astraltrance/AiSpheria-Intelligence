@@ -76,6 +76,30 @@ def security():
     if not metrics:raise RuntimeError('Båda krisinformationsflödena misslyckades')
     items.append('Noll poster betyder inte att Sverige saknar hot. Kontrollera alltid officiella varningar direkt.')
     return {'source':'https://www.krisinformation.se/','items':items,'metrics':metrics}
+def security_extended():
+    import re, html
+    result=security()
+    url='https://sakerhetspolisen.se/verksamheten/nct.html'
+    try:
+        page=get(url).decode('utf-8')
+        plain=' '.join(html.unescape(re.sub(r'<[^>]+>', ' ', page)).split())
+        match=re.search(r'Terrorhotnivån ligger på ett (lågt|begränsat|förhöjt|högt|mycket högt) hot, en (etta|tvåa|trea|fyra|femma) på den femgradiga skalan',plain,re.I)
+        levels={'etta':1,'tvåa':2,'trea':3,'fyra':4,'femma':5}
+        labels={'lågt':1,'begränsat':2,'förhöjt':3,'högt':4,'mycket högt':5}
+        if not match or levels[match[2].lower()]!=labels[match[1].lower()]:
+            raise ValueError('Källans formulering kunde inte verifieras')
+        level=levels[match[2].lower()]
+        result['metrics']['Säpos officiella terrorhotnivå (1–5)']=level
+        result['items'].insert(0,'Säpo/NCT: '+match[1].capitalize()+' hot. Källa kontrollerad '+now()+' · '+url)
+    except Exception as e:
+        result['items'].insert(0,'Terrorhotnivå: ej verifierad vid denna körning ('+type(e).__name__+'). '+url)
+    result['items'].extend([
+        'Strategisk bakgrund – Säpos lägesbild 18 mars 2026: Sverige behöver stärka motståndskraften mot säkerhetshot. Detta är en daterad bedömning, inte en aktuell incidentvarning.',
+        'Säpos lägesbild: https://www.sakerhetspolisen.se/ovriga-sidor/nyheter/nyheter/2026-03-18-hotet-mot-sverige-ar-i-konstant-forandring.html',
+        'Militärt säkerhetsläge – officiella nyheter, ingen automatisk hotklassning: https://www.forsvarsmakten.se/aktuellt/nyheter/',
+        'Terrorhotnivån är inte en militär hotnivå eller ett mått på samtliga risker.'
+    ])
+    return result
 def astronomy():
     u='https://api.open-meteo.com/v1/forecast?latitude=59.94&longitude=16.86&daily=sunrise,sunset,daylight_duration&timezone=Europe%2FStockholm&forecast_days=1';d=js(u)['daily']
     return {'source':u,'metrics':{'Dagsljus timmar':round(d['daylight_duration'][0]/3600,2)},'items':['Soluppgång: '+d['sunrise'][0].split('T')[-1],'Solnedgång: '+d['sunset'][0].split('T')[-1]]}
@@ -97,7 +121,7 @@ def hydrology():
 def disasters():
     u='https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson';d=js(u)['features'];return {'source':u,'metrics':{'Jordbävningar M4,5+ senaste dygnet':len(d)},'points':[{'lon':x['geometry']['coordinates'][0],'lat':x['geometry']['coordinates'][1],'mag':x['properties']['mag'],'place':x['properties']['place']} for x in d if x.get('geometry') and x['properties']['mag'] is not None],'items':[f"M {x['properties']['mag']} – {x['properties']['place']}" for x in d[:15]]}
 old=json.loads((P/'current.json').read_text()) if (P/'current.json').exists() else {};data={}
-for key,fn in [('weather',weather),('solar',solar),('security',security),('disasters',disasters),('astronomy',astronomy),('environment',environment),('energy',energy),('hydrology',hydrology),('solarwind',solarwind),('economy',economy),('climate',climate),('globalhazards',globalhazards),('cyber',cyber)]:
+for key,fn in [('weather',weather),('solar',solar),('security',security_extended),('disasters',disasters),('astronomy',astronomy),('environment',environment),('energy',energy),('hydrology',hydrology),('solarwind',solarwind),('economy',economy),('climate',climate),('globalhazards',globalhazards),('cyber',cyber)]:
     try:data[key]={**fn(),'time':now()}
     except Exception as e:data[key]={**old.get('data',{}).get(key,{}),'error':type(e).__name__+': '+str(e)}
 record={'time':now(),'data':data};(P/'current.json').write_text(json.dumps(record,ensure_ascii=False));h=json.loads((P/'history.json').read_text()) if (P/'history.json').exists() else [];h.append({'time':record['time'],'data':{k:v for k,v in data.items() if not v.get('error')}});(P/'history.json').write_text(json.dumps(h[-9000:],ensure_ascii=False));
