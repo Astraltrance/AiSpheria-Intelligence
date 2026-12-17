@@ -1,5 +1,9 @@
 # Projektplan
 
+## 1.14 – P2 · mobilmeny och fem nya områden
+
+Grupperad väljare med 18 områden. Testa alla alternativ vid 320, 360 och 1440 px, externa länkar, arkivimport och saknade källor. P1-kontroll av schemakörningar följs upp separat.
+
 ## 1.13.2 – Säpos motivering
 
 Visa januariunderlaget vid nivå 3 och exakt matchande rapportlänk. Vid annan nivå eller ny rapport krävs ny granskning. Schemakontrollen kvarstår före P2.
