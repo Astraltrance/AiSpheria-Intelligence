@@ -51,3 +51,7 @@ För de tre artikelflödena visas upp till åtta rubriker. Trettiodagarstalet r�
 Nya eller ändrade VMA öppnas när lägesbilden uppdateras. Oförändrade meddelanden behåller panelens öppna eller stängda läge. Webbsidan har ingen pushavisering. Följ Sveriges Radio P4 för VMA.
 
 Om en nyare lägesbild saknar en tidigare sparad modul behålls modulens ursprungliga hämtningstid och en varning visas. Det gäller både nätverkssvar och import. Lokal historik från olika flikar sammanfogas per ort, tid och modul i samma IndexedDB-transaktion.
+
+## Översikt 1.16
+
+Kurvor visar upp till 24 mätningar per källa. Skillnaden avser föregående tillgängliga mätning. Områdesvalet matchar källans exakta benämning hos SMHI och Polisen. Havsområden och län kan därför vara separata val. VMA och poster utan område undantas. Norrskensbilden är en genererad illustration, ingen observation.

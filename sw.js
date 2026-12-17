@@ -1,5 +1,5 @@
-const CACHE='aispheria-v115'
-const assets=['./','index.html','privacy.html','app.js?v=1.15','manifest.json','icon.svg']
+const CACHE='aispheria-v116'
+const assets=['./','index.html','privacy.html','app.js?v=1.16','manifest.json','icon.svg','ui.css','aurora.webp']
 const root=new URL('./',self.location.href)
 const allowed=new Set(assets.map(path=>new URL(path,root).href))
 self.addEventListener('install',event=>event.waitUntil(
