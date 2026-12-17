@@ -16,20 +16,23 @@ def solar():
     if not 0<=value<=9:raise ValueError('Ogiltigt Kp-index')
     return {'source':u,'metrics':{'Kp-index':value},'items':['Observation UTC: '+str(stamp)]}
 def solarwind():
-    errors=[]
-    for u in ['https://services.swpc.noaa.gov/json/rtsw/rtsw_plasma_1m.json','https://services.swpc.noaa.gov/products/solar-wind/plasma-7-day.json','https://services.swpc.noaa.gov/products/solar-wind/plasma-2-hour.json']:
+    u='https://services.swpc.noaa.gov/json/rtsw/rtsw_wind_1m.json'
+    rows=js(u)
+    for row in sorted(rows,key=lambda r:r.get('time_tag',''),reverse=True):
+        if row.get('active') is not True:continue
         try:
-            rows=js(u)
-            if isinstance(rows[0],list): rows=[dict(zip(rows[0],r)) for r in rows[1:]]
-            for row in reversed(rows):
-                try:
-                    speed=float(row['speed']);density=float(row['density']);temp=float(row['temperature'])
-                    if not (0<speed<5000 and 0<=density<10000 and 0<temp<1e9):continue
-                    return {'source':u,'metrics':{'Solvind km/s':speed,'Protondensitet cm⁻³':density,'Temperatur K':temp},'items':['Observation UTC: '+str(row.get('time_tag','Okänd'))]}
-                except (KeyError,ValueError,TypeError):continue
-            raise ValueError('Inga giltiga observationer')
-        except Exception as e:errors.append(str(e))
-    raise RuntimeError('Alla solvindskällor misslyckades: '+'; '.join(errors))
+            speed=float(row['proton_speed']);density=float(row['proton_density']);temp=float(row['proton_temperature'])
+            if not (0<speed<5000 and 0<=density<10000 and 0<temp<1e9):continue
+            stamp=row['time_tag'];observed=datetime.datetime.fromisoformat(stamp.replace('Z','+00:00'))
+            if observed.tzinfo is None:observed=observed.replace(tzinfo=datetime.timezone.utc)
+            age=(datetime.datetime.now(datetime.timezone.utc)-observed).total_seconds()
+            if not -300<=age<=10800:raise ValueError('Senaste giltiga solvindsmätning är för gammal eller har fel tid')
+            return {'source':u,'metrics':{'Solvind km/s':speed,'Protondensitet cm⁻³':density,'Temperatur K':temp},'items':['Observation UTC: '+stamp,'Satellit: '+str(row.get('source','Okänd'))]}
+        except (KeyError,TypeError):continue
+        except ValueError as e:
+            if 'för gammal' in str(e):raise
+            continue
+    raise ValueError('Inga giltiga aktiva solvindsmätningar')
 def economy():
     u='https://api.frankfurter.dev/v1/latest?base=EUR&symbols=SEK,USD,GBP';d=js(u);r=d['rates']
     return {'source':u,'metrics':{'EUR/SEK':r['SEK'],'USD/SEK':r['SEK']/r['USD'],'GBP/SEK':r['SEK']/r['GBP']},'items':['Referenskurser, inte realtid. Kursdatum: '+d['date']]}
