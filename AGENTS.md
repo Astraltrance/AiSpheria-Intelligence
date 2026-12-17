@@ -13,3 +13,7 @@ node --check app.js
 node --check sw.js
 git diff --check
 ```
+
+## Designarbete inför 2.0
+
+Följ de obligatoriska designkraven D1–D4 i [PLAN.md](PLAN.md#20--obligatorisk-ombyggnad-av-design-och-användarupplevelse-planerad). Arbeta i separat gren/förhandsvisning, bevara funktioner och dataformat, dokumentera visuella beslut och testa verkliga modulvyer på mobil och desktop. Visa skärmbilder och interaktiva prototyper för användarens godkännande före publicering. Markera inte krav som klara utan verifiering.
