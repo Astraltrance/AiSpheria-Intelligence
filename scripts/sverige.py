@@ -92,14 +92,21 @@ def assessment(fetch, now):
     checks = []
     for url, pattern in patterns.items():
         try:
-            text = clean(fetch(url).decode('utf-8')).replace('\u00ad','').lower()
+            page = fetch(url).decode('utf-8')
+            text = clean(page).replace('\u00ad','').lower()
         except (OSError, UnicodeError):
             continue
         for label, number in re.findall(pattern.lower(), re.sub(r'\s+,', ',', text)):
             level = numbers.get(number)
             if not level or level != words.get(label):
                 return {'status':'conflict'}
-            checks.append(dict(level=level, source=url, checked=now()))
+            check = dict(level=level, source=url, checked=now())
+            if url == TERROR:
+                for href, title in re.findall(r'<a [^>]*href="([^"]+)"[^>]*>(.*?)</a>', page, re.S|re.I):
+                    if (clean(title) == 'Säkerhetspolisens senaste bedömning av terrorhotnivån'
+                            and href.startswith('https://www.sakerhetspolisen.se/ovriga-sidor/nyheter/')):
+                        check['report'] = href
+            checks.append(check)
     if len({c['level'] for c in checks}) > 1:
         return {'status':'conflict'}
     return checks[0] if checks else {'status':'missing'}

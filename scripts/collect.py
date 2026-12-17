@@ -1,11 +1,62 @@
 import json, datetime, pathlib, urllib.request, xml.etree.ElementTree as ET
 P=pathlib.Path('data');P.mkdir(exist_ok=True)
 def get(url):
-    with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'AiSpheria-Intelligence/1.0'}),timeout=30) as r:return r.read()
+    with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'AiSpheria-Intelligence/1.11 (+https://github.com/Astraltrance/AiSpheria-Intelligence)'}),timeout=30) as r:return r.read()
 def js(url):return json.loads(get(url))
 def now():return datetime.datetime.now(datetime.timezone.utc).isoformat()
+from functools import cache
+from zoneinfo import ZoneInfo
+STOCKHOLM = ZoneInfo('Europe/Stockholm')
+FORECAST = ('https://api.open-meteo.com/v1/forecast?latitude=59.94&longitude=16.86'
+            '&current=temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m,precipitation,soil_moisture_0_to_1cm,soil_temperature_0cm'
+            '&daily=sunrise,sunset,daylight_duration&timezone=Europe%2FStockholm&forecast_days=1')
+MET = 'https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=59.94&lon=16.86'
+
+@cache
+def forecast(url):
+    # En process per körning. Dela även fel för att undvika att upprepa ett nekat anrop.
+    try:
+        return js(url)
+    except (OSError, ValueError):
+        return {}
+
+def collect_module(key, fn):
+    try:
+        result = fn()
+        if None in result['metrics'].values():
+            raise ValueError('Mätvärde saknas')
+        return result
+    except (OSError, ValueError, KeyError, TypeError, IndexError):
+        if key == 'globalhazards':
+            url = 'https://www.gdacs.org/xml/rss.xml'
+            rows = ET.fromstring(get(url)).findall('./channel/item')
+            if not rows:
+                raise ValueError('Tomt GDACS-flöde')
+            return dict(source=url, metrics={'GDACS-notiser':len(rows)}, fallback=True,
+                        items=['NASA saknas. GDACS har annat urval och tidsintervall.']+[r.findtext('title') for r in rows[:20]])
+        if key == 'astronomy':
+            day = datetime.datetime.now(STOCKHOLM)
+            offset = day.strftime('%z')
+            url = f'https://api.met.no/weatherapi/sunrise/3.0/sun?lat=59.94&lon=16.86&date={day:%Y-%m-%d}&offset=%2B{offset[1:3]}:00'
+            props = js(url)['properties']
+            start,end = [datetime.datetime.fromisoformat(props[k]['time']) for k in ('sunrise','sunset')]
+            return dict(source=url, fallback=True, metrics={'Dagsljus timmar':round((end-start).total_seconds()/3600,2)},
+                        items=['Reservkälla MET Norway',f'Soluppgång {start:%H:%M} · Solnedgång {end:%H:%M}'])
+        if key not in ('weather','hydrology'):
+            raise
+        row = forecast(MET)['properties']['timeseries'][0]
+        values = row['data']['instant']['details']
+        items = ['Reservkälla MET Norway · prognos från '+row['time']]
+        if key == 'weather':
+            metrics = {'Temperatur °C':values['air_temperature'],'Vind km/h':round(values['wind_speed']*3.6,1),
+                       'Luftfuktighet %':values['relative_humidity'],'Tryck vid havsnivå hPa':values['air_pressure_at_sea_level']}
+        else:
+            metrics = {'Prognos nederbörd 6 h (mm)':row['data']['next_6_hours']['details']['precipitation_amount']}
+            items.append('Markfukt och marktemperatur saknas.')
+        return dict(source=MET, fallback=True, partial_error=key=='hydrology', metrics=metrics, items=items)
+
 def weather():
-    u='https://api.open-meteo.com/v1/forecast?latitude=59.94&longitude=16.86&current=temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m,precipitation&timezone=Europe%2FStockholm';d=js(u)['current'];return {'source':u,'metrics':{k:d[v] for k,v in [('Temperatur °C','temperature_2m'),('Luftfuktighet %','relative_humidity_2m'),('Lufttryck hPa','surface_pressure'),('Vind km/h','wind_speed_10m'),('Nederbörd mm','precipitation')]}}
+    u=FORECAST;d=forecast(u)['current'];return {'source':u,'metrics':{k:d[v] for k,v in [('Temperatur °C','temperature_2m'),('Luftfuktighet %','relative_humidity_2m'),('Lufttryck hPa','surface_pressure'),('Vind km/h','wind_speed_10m'),('Nederbörd mm','precipitation')]}}
 def solar():
     u='https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json';d=js(u)
     if isinstance(d[-1],dict):
@@ -51,7 +102,13 @@ def globalhazards():
         items.append(event['title'])
     return {'source':u,'metrics':{'Öppna naturhändelser (max 100)':len(events),**counts},'items':['NASA EONET: urval av öppna händelser under 30 dagar, inte komplett global statistik.']+items[:20]}
 def cyber():
-    u='https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json';d=js(u);rows=d['vulnerabilities'];cut=(datetime.date.today()-datetime.timedelta(days=30)).isoformat();recent=[r for r in rows if r['dateAdded']>=cut]
+    u='https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json'
+    try:
+        d=js(u)
+    except (OSError,ValueError):
+        u='https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json'
+        d=js(u)
+    rows=d['vulnerabilities'];cut=(datetime.date.today()-datetime.timedelta(days=30)).isoformat();recent=[r for r in rows if r['dateAdded']>=cut]
     return {'source':u,'metrics':{'Kända exploaterade sårbarheter':len(rows),'Tillagda senaste 30 dagar':len(recent)},'items':['CISA KEV, global teknisk riskindikator, inte svensk cyberhotnivå.']+[r['cveID']+' · '+r['vendorProject']+' '+r['product'] for r in sorted(recent,key=lambda r:r['dateAdded'],reverse=True)[:10]]}
 from sverige import feeds, assessment, METRIC
 def security_extended():
@@ -105,7 +162,7 @@ def security_extended():
         result['bulletins'].append(feed)
     return result
 def astronomy():
-    u='https://api.open-meteo.com/v1/forecast?latitude=59.94&longitude=16.86&daily=sunrise,sunset,daylight_duration&timezone=Europe%2FStockholm&forecast_days=1';d=js(u)['daily']
+    u=FORECAST;d=forecast(u)['daily']
     return {'source':u,'metrics':{'Dagsljus timmar':round(d['daylight_duration'][0]/3600,2)},'items':['Soluppgång: '+d['sunrise'][0].split('T')[-1],'Solnedgång: '+d['sunset'][0].split('T')[-1]]}
 def environment():
     u='https://air-quality-api.open-meteo.com/v1/air-quality?latitude=59.94&longitude=16.86&current=pm10,pm2_5,european_aqi';d=js(u)['current']
@@ -120,14 +177,14 @@ def energy():
     prices=[float(x['SEK_per_kWh']) for x in rows]
     return {'source':u,'metrics':{'Spotpris SE3 kr/kWh':float(active['SEK_per_kWh']),'Dagens lägsta kr/kWh':min(prices),'Dagens högsta kr/kWh':max(prices)},'items':['Spotpris utan moms, nätavgift eller påslag.']}
 def hydrology():
-    u='https://api.open-meteo.com/v1/forecast?latitude=59.94&longitude=16.86&current=soil_moisture_0_to_1cm,soil_temperature_0cm';d=js(u)['current']
+    u=FORECAST;d=forecast(u)['current']
     return {'source':u,'metrics':{'Markfukt m³/m³':d['soil_moisture_0_to_1cm'],'Marktemperatur °C':d['soil_temperature_0cm']},'items':['Modellberäknad ytjord, inte grundvattennivå.']}
 def disasters():
     u='https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson';d=js(u)['features'];return {'source':u,'metrics':{'Jordbävningar M4,5+ senaste dygnet':len(d)},'points':[{'lon':x['geometry']['coordinates'][0],'lat':x['geometry']['coordinates'][1],'mag':x['properties']['mag'],'place':x['properties']['place']} for x in d if x.get('geometry') and x['properties']['mag'] is not None],'items':[f"M {x['properties']['mag']} – {x['properties']['place']}" for x in d[:15]]}
 if __name__ == '__main__':
     old=json.loads((P/'current.json').read_text()) if (P/'current.json').exists() else {};data={}
     for key,fn in [('weather',weather),('solar',solar),('security',security_extended),('disasters',disasters),('astronomy',astronomy),('environment',environment),('energy',energy),('hydrology',hydrology),('solarwind',solarwind),('economy',economy),('climate',climate),('globalhazards',globalhazards),('cyber',cyber)]:
-        try:data[key]={**fn(),'time':now()}
+        try:data[key]={**collect_module(key, fn),'time':now()}
         except Exception as e:data[key]={**old.get('data',{}).get(key,{}),'error':type(e).__name__+': '+str(e)}
     record={'time':now(),'data':data};(P/'current.json').write_text(json.dumps(record,ensure_ascii=False));h=json.loads((P/'history.json').read_text()) if (P/'history.json').exists() else [];snapshot = {k:v for k,v in data.items() if not v.get('error')}
     if 'security' in snapshot:

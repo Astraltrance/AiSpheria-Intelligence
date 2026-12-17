@@ -1,5 +1,9 @@
 # Projektplan
 
+## 1.11 – Drift och lägesbild
+
+Gemensam prognoshämtning, reservkällor och separat status för lokal lagring och rensningsskydd. Kontrollera vid 360 och 1440 px att JSON-export och återimport fungerar även när persist nekas. Kontrollera att nyhetsfel för Säpo redovisas separat från nivån och följ nästa schemalagda körning.
+
 ## 1.10 – Bakgrund till nivå 3
 
 Visa skälen till sänkningen 2025 i båda vyerna. Kontrollera att texten försvinner vid nivåbyte, saknad nivå och källkonflikt.

@@ -41,3 +41,29 @@ class Sweden(unittest.TestCase):
         self.assertEqual(check(nct,crisis)['status'],'conflict')
         self.assertEqual(check('',crisis.replace('tre','två'))['status'],'conflict')
         self.assertEqual(check('','')['status'],'missing')
+
+    def test_shared_rate_limit(self):
+        collect.forecast.cache_clear()
+        self.addCleanup(collect.forecast.cache_clear)
+        with patch('collect.js', side_effect=OSError('429')) as fetch:
+            for fn in (collect.weather,collect.astronomy,collect.hydrology):
+                with self.assertRaises(KeyError):
+                    fn()
+            fetch.assert_called_once_with(collect.FORECAST)
+
+    def test_hydrology_fallback(self):
+        row={'time':'2026-12-17T20:00Z','data':{'instant':{'details':{}},
+             'next_6_hours':{'details':{'precipitation_amount':0}}}}
+        with patch('collect.forecast',return_value={'properties':{'timeseries':[row]}}):
+            result=collect.collect_module('hydrology',lambda: {})
+            self.assertTrue(result['partial_error'])
+            self.assertNotIn('Markfukt m³/m³',result['metrics'])
+
+    def test_report(self):
+        from sverige import assessment, TERROR
+        page = ('Säkerhetspolisen bedömer att terrorhotnivån i Sverige är förhöjd, vilket motsvarar nivå tre på den femgradiga terrorhotskalan.'
+                '<a href="https://example.org/">Säkerhetspolisens senaste bedömning av terrorhotnivån</a>')
+        def read(text):
+            return assessment(lambda u:text.encode() if u==TERROR else b'',lambda:'test')
+        self.assertNotIn('report',read(page))
+        self.assertIn('report',read(page.replace('example.org','www.sakerhetspolisen.se/ovriga-sidor/nyheter')))
