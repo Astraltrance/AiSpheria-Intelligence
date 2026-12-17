@@ -1,5 +1,35 @@
 # Projektplan
 
+## 2.0 – Obligatorisk ombyggnad av design och användarupplevelse (planerad)
+
+Användarens godkända inriktning 2026-12-17: AiSpheria Global Observatory. Skärmbilder av 1.16 visar smal innehållsyta, stora tomrum, vertikalt staplade mätvärden, diagram utan axlar och jordbävningspunkter på koordinatnät utan kontinenter. Enbart färgbyte räcker inte. Följande är krav för kommande designarbete, inte redan levererade funktioner.
+
+### D1 – Gemensamt designsystem och navigation
+- [ ] Utnyttja desktopbredden med responsivt rutnät, permanent grupperad sidomeny med ikoner och tydlig aktiv modul; på mobil kompakt tillgänglig meny.
+- [ ] Samla CSS i ett konsekvent designsystem med typografi, avstånd, färgtokens, komponenter, ljus/mörk variant och tydliga fokuslägen.
+- [ ] Flytta inställningar och arkivverktyg från primär informationsyta utan att förlora funktioner.
+- [ ] Anpassningsbar översikt med kompakta nyckeltal, prioriterade händelser och genvägar till alla 18 områden. Begränsa dekorativa bilder och tomrum.
+
+### D2 – Modulunika vyer
+- [ ] Väder: stora aktuella värden, väderikoner, vindkompass, lufttryck, nederbörd och prognos; skilj observation från modell/prognos.
+- [ ] Jordbävningar: geografiskt korrekt världskarta med kontinenter, zoom, magnitudfilter, klickbara markörer och synkroniserad händelselista. Visa endast källstödda koordinater och ange kartlicens.
+- [ ] Sveriges lägesbild: dedikerad nationell lägescentral med Sverigekarta för geografiskt verifierade händelser, prioriterade VMA, officiell terrorhotnivå med motivering och källa, separata militära, civila och cyberrelaterade flöden. Okänd geografi och källfel får inte döljas. Ingen egen sammanvägd hotnivå.
+- [ ] Rymdväder: källmärkta solbilder, Kp-skala, solvind, geomagnetiska indikatorer och norrskenskarta när data finns.
+- [ ] Övriga områden: välj visualisering efter datatyp; undvik identiska generiska kort för alla moduler.
+
+### D3 – Diagram, historik och interaktion
+- [ ] Diagram med tidsaxel, värdeaxel, enheter, läsbara skalor, mätpunkter, pek-/tangentbordsinteraktion och periodval. Visa luckor som luckor; ingen fabricerad historik.
+- [ ] Kompakta trendkort för överblick, större detaljdiagram på begäran; tydlig hantering av konstanta serier och få mätningar.
+- [ ] Data Explorer med historiska jämförelser, filtrering och befintlig JSON/CSV-export.
+- [ ] Valbara teman och ordning på översiktsmoduler sparas lokalt. Diskreta animationer respekterar reduced motion.
+
+### D4 – Leverans och acceptans
+- [ ] Utveckla i separat gren/förhandsvisning före godkänd sammanslagning. Visa fungerande prototyper och skärmbilder för desktop och mobil.
+- [ ] Kontrollera 320, 360, 768, 1440 och 1920 px, 200 % zoom, tangentbord, skärmläsare, kontrast och pekytor. Inga oavsiktliga horisontella rullningar eller avklippta kontroller.
+- [ ] Verifiera samtliga 18 moduler, kartfilter, diagram, källstatus, saknade data, offline, versionscache, ortsval, arkivimport och export. Bevara befintliga dataformat och historik.
+- [ ] Behåll GitHub Pages/Actions, svensk text, Androidstöd och lokal lagring; ingen AI, egen server, Google Drive eller obligatorisk betaltjänst. Nya kart-/bildkällor ska ha dokumenterad licens och rimlig reservvy.
+- [ ] Designgodkännande och fungerande regressionstester krävs innan 2.0 markeras färdig. Befintliga drift- och källproblem följs upp parallellt.
+
 ## 1.16 – Ny översikt
 
 Kontrollera fyra mätkort, nyhetsurval och källstatus på mobil och dator. Testa områdesval i Sveriges lägesbild med VMA och poster utan område.
