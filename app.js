@@ -25,6 +25,12 @@ function sverige(d, card) {
   const stale=!fresh(d?.time)||d?.error
   const threat=d?.threat||{}
   const level=threat.level
+  const parent=card
+  if(!overview){
+    parent.classList.add('sweden')
+    card=el('div','',parent)
+  }
+  const left=card
   const panel=el('section','',card)
   panel.className='threat'
   el('b','Terrorhotnivå i Sverige',panel)
@@ -39,6 +45,18 @@ function sverige(d, card) {
     el('small','Källan kontrollerad '+fmt(threat.checked)+' · svensk tid',panel)
     link(panel,threat.source.includes('krisinformation.se')?'Säpo via Krisinformation.se':'Säpo · NCT',threat.source)
     if(level===3) {
+      const context=el('section','',panel)
+      el('b','Vad innebär hotet i Sverige?',context)
+      el('p','Nivån gäller hela Sverige. Den anger ingen särskild plats eller tid för ett attentat.',context)
+      if(!overview){
+        el('p','Brittiska utrikesdepartementet bedömer i sina reseråd att det är sannolikt att terrorister försöker genomföra attentat i Sverige. De kan drabba människor urskillningslöst. Svenska myndigheter har avvärjt flera planerade attentat.',context)
+        link(context,'Brittiska reseråd · 1 december 2026','https://www.gov.uk/foreign-travel-advice/sweden/safety-and-security#terrorism-in-sweden')
+        el('small','Detta är en separat brittisk bedömning. Säpo fastställer den svenska nivån.',context)
+        el('p','Vid ett pågående attentat, fly om du kan, sök skydd och larma 112 när du är i säkerhet.',context)
+        link(context,'Krisinformation · råd vid attentat','https://www.krisinformation.se/detta-kan-handa/terrorism/')
+      }
+      if(threat.report) link(context,'Säpos underlag via Krisinformation',threat.report)
+
       const reason=el('div','',panel)
       reason.className='reason'
       el('b','Varför sänktes nivån från 4 till 3?',reason)
@@ -54,13 +72,16 @@ function sverige(d, card) {
     link(panel,'Kontrollera hos Krisinformation.se','https://www.krisinformation.se/detta-kan-handa/terrorism/')
   }
   el('small','Skalan gäller terrorism. Den beskriver inte det militära läget.',panel)
-  if(stale||d.partial_error) el('p',stale?'Aktuella uppgifter saknas. Kontrollera originalkällorna.':'Vissa källor kunde inte verifieras.',card).className='error'
+  const failed=[...sources,...(d?.bulletins||[])].filter(f=>f.error).map(f=>f.name||f.agency+' (nyheter)')
+  if(stale) el('p','Aktuella uppgifter saknas. Kontrollera originalkällorna.',card).className='error'
+  if(failed.length) el('p','Kunde inte läsa '+failed.join(', ')+'.',card).className='error'
   el('small','Senast insamlat '+fmt(d?.time)+' · Svensk tid',card)
   el('p','Uppdateras normalt varje timme. Vid akut fara, ring 112. Följ Sveriges Radio P4 för VMA.',card)
   if(!sources.length) {
     el('p','Detaljerade flöden saknas i den här arkivposten.',card)
     link(card,'Krisinformation.se','https://www.krisinformation.se/')
   }
+  if(!overview) card=el('div','',parent)
   for(const f of sources) {
     const box=el('details','',card)
     const rows=f.entries||[]
@@ -95,11 +116,16 @@ function sverige(d, card) {
     button.onclick=()=>{active='security';render();$('cards').scrollIntoView()}
     return
   }
+  card=left
   el('h3','Myndigheternas nyheter',card)
   for(const f of d?.bulletins||[]) {
     const box=el('details','',card)
     const summary=el('summary',f.agency,box)
     el('small',(f.error?'Hämtfel · ':'Kontroll ')+fmt(f.checked),summary)
+    if(f.error&&f.agency==='Säkerhetspolisen'&&threat.report){
+      el('p','Nyhetsflödet saknas. Krisinformation hänvisar till följande underlag.',box)
+      link(box,'Säpos bedömning av terrorhotnivån',threat.report)
+    }
     for(const entry of f.entries||[]) link(box,entry.title,entry.url)
     link(box,'Alla nyheter hos '+f.agency,f.source)
   }
@@ -112,24 +138,25 @@ function sverige(d, card) {
   if(!sources.length) for(const item of d?.items||[]) el('p',item,card)
 }
 
-function render(){ $('cards').replaceChildren();$('nav').replaceChildren();for(const [id,name] of [['all','Översikt'],...Object.entries(modules)]){let b=el('button',name,$('nav'));b.className=id===active?'active':'';b.onclick=()=>{active=id;render()}}$('note').textContent=Object.values(current).filter(d=>!d.error).length+' datamoduler med lyckad hämtning · '+Object.values(current).filter(d=>d.error).length+' med fel';for(const [id,name] of Object.entries(modules)){if(active!=='all'&&active!==id)continue;let a=el('article','',$('cards'));el('h2',name+(localIds.includes(id)?' · '+(place?.name||'Heby (arkiv)'):''),a);let d=place&&localIds.includes(id)?localData[id]:current[id];if(id==='security'){sverige(d,a);continue}if(!d){el('p',place&&localIds.includes(id)?'Lokala data inväntas.':'Datakälla ännu inte aktiverad.',a);continue}let status=el('small',d.error?'Fel · '+d.error:'Hämtad: '+fmt(d.time),a);status.className=d.error?'error':'ok';if(!d.error&&Date.now()-Date.parse(d.time)>3*3600000){status.className='error';status.textContent='Äldre hämtning: '+fmt(d.time)}if(d.error&&d.time)el('p','Senaste lyckade hämtning: '+fmt(d.time),a);if(d.source){let l=el('a','Källa',a);l.href=d.source;l.target='_blank';l.rel='noopener noreferrer'}for(const [key,value] of Object.entries(d.metrics||{})){el('p',key,a);el('strong',typeof value==='number'?value.toLocaleString('sv-SE',{maximumFractionDigits:2}):String(value??'Saknas'),a);let cutoff=Date.now()-Number($('range').value)*86400000;let vals=(place&&localIds.includes(id)?localHistory():history).filter(h=>Date.parse(h.time)>=cutoff).map(h=>({t:Date.parse(h.time),v:h.data?.[id]?.metrics?.[key]})).filter(x=>typeof x.v==='number'&&Number.isFinite(x.v));if(vals.length===1)el('small','Historik: 1 mätning, diagram visas efter nästa.',a);if(vals.length>1){let lo=Math.min(...vals.map(x=>x.v)),hi=Math.max(...vals.map(x=>x.v));let svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 300 110');let line=document.createElementNS(svg.namespaceURI,'polyline');line.setAttribute('points',vals.map((x,i)=>`${10+280*(x.t-vals[0].t)/(vals[vals.length-1].t-vals[0].t||1)},${95-80*(x.v-lo)/(hi-lo||1)}`).join(' '));line.setAttribute('stroke','#38bdf8');line.setAttribute('stroke-width','2');line.setAttribute('fill','none');svg.append(line);a.append(svg);el('small',`Min ${lo} · Max ${hi} · ${vals.length} mätningar`,a)}}if(id==='solar'&&typeof d.metrics?.['Kp-index']==='number'){let kp=d.metrics['Kp-index'];let m=el('meter','',a);m.min=0;m.max=9;m.low=4;m.high=5;m.optimum=0;m.value=kp;el('p',kp>=5?'Geomagnetisk storm enligt Kp-skalan':'Under stormgränsen Kp 5',a)}if(id==='disasters')map(d.points,a);for(const item of d.items||[])el('p',item,a)}}$('range').onchange=render;async function init(){await restoreArchive();try{let r=await fetch('data/current.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error(r.status);let d=await r.json();current=d.data||{};archiveCurrent=d;$('status').textContent=d.time?'Senaste körning: '+fmt(d.time):'Ingen insamling ännu';let h=await fetch('data/history.json?t='+Date.now(),{cache:'no-store'});if(h.ok)history=mergeRows(history,await h.json());await saveArchive()}catch(e){$('status').textContent='Offline eller hämtfel · visar sparade data om tillgängliga'}render();if(place)await loadLocal()}if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+function render(){ $('cards').replaceChildren();$('nav').replaceChildren();for(const [id,name] of [['all','Översikt'],...Object.entries(modules)]){let b=el('button',name,$('nav'));b.className=id===active?'active':'';b.onclick=()=>{active=id;render()}}$('note').textContent=Object.values(current).filter(d=>!d.error&&!d.partial_error).length+' kompletta · '+Object.values(current).filter(d=>!d.error&&d.partial_error).length+' delvis · '+Object.values(current).filter(d=>d.error).length+' med fel';for(const [id,name] of Object.entries(modules)){if(active!=='all'&&active!==id)continue;let a=el('article','',$('cards'));el('h2',name+(localIds.includes(id)?' · '+(place?.name||'Heby (arkiv)'):''),a);let d=place&&localIds.includes(id)?localData[id]:current[id];if(id==='security'){sverige(d,a);continue}if(!d){el('p',place&&localIds.includes(id)?'Lokala data inväntas.':'Datakälla ännu inte aktiverad.',a);continue}let status=el('small',d.error?'Fel · '+d.error:'Hämtad: '+fmt(d.time),a);status.className=d.error?'error':'ok';if(!d.error&&Date.now()-Date.parse(d.time)>3*3600000){status.className='error';status.textContent='Äldre hämtning: '+fmt(d.time)}if(d.error&&d.time)el('p','Senaste lyckade hämtning: '+fmt(d.time),a);if(d.fallback)el('p','Reservkälla används',a);if(d.source){let l=el('a','Källa',a);l.href=d.source;l.target='_blank';l.rel='noopener noreferrer'}for(const [key,value] of Object.entries(d.metrics||{})){el('p',key,a);el('strong',typeof value==='number'?value.toLocaleString('sv-SE',{maximumFractionDigits:2}):String(value??'Saknas'),a);let cutoff=Date.now()-Number($('range').value)*86400000;let vals=(place&&localIds.includes(id)?localHistory():history).filter(h=>Date.parse(h.time)>=cutoff).map(h=>({t:Date.parse(h.time),v:h.data?.[id]?.metrics?.[key]})).filter(x=>typeof x.v==='number'&&Number.isFinite(x.v));if(vals.length===1)el('small','Historik: 1 mätning, diagram visas efter nästa.',a);if(vals.length>1){let lo=Math.min(...vals.map(x=>x.v)),hi=Math.max(...vals.map(x=>x.v));let svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 300 110');let line=document.createElementNS(svg.namespaceURI,'polyline');line.setAttribute('points',vals.map((x,i)=>`${10+280*(x.t-vals[0].t)/(vals[vals.length-1].t-vals[0].t||1)},${95-80*(x.v-lo)/(hi-lo||1)}`).join(' '));line.setAttribute('stroke','#38bdf8');line.setAttribute('stroke-width','2');line.setAttribute('fill','none');svg.append(line);a.append(svg);el('small',`Min ${lo} · Max ${hi} · ${vals.length} mätningar`,a)}}if(id==='solar'&&typeof d.metrics?.['Kp-index']==='number'){let kp=d.metrics['Kp-index'];let m=el('meter','',a);m.min=0;m.max=9;m.low=4;m.high=5;m.optimum=0;m.value=kp;el('p',kp>=5?'Geomagnetisk storm enligt Kp-skalan':'Under stormgränsen Kp 5',a)}if(id==='disasters')map(d.points,a);for(const item of d.items||[])el('p',item,a)}}$('range').onchange=render;async function init(){await restoreArchive();try{let r=await fetch('data/current.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error(r.status);let d=await r.json();current=d.data||{};archiveCurrent=d;$('status').textContent=d.time?'Senaste körning: '+fmt(d.time):'Ingen insamling ännu';let h=await fetch('data/history.json?t='+Date.now(),{cache:'no-store'});if(h.ok)history=mergeRows(history,await h.json());await saveArchive()}catch(e){$('status').textContent='Offline eller hämtfel · visar sparade data om tillgängliga'}render();if(place)await loadLocal()}if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 async function json(url){let r=await fetch(url);if(!r.ok)throw Error('HTTP '+r.status);return r.json()}
 async function loadLocal(){
  const p=place;if(!p)return;localData={...Object.fromEntries(localHistory().flatMap(h=>Object.entries(h.data))) };render();
  const base='latitude='+encodeURIComponent(p.latitude)+'&longitude='+encodeURIComponent(p.longitude)+'&timezone=auto';
- const forecast='https://api.open-meteo.com/v1/forecast?'+base;
+ const forecast='https://api.open-meteo.com/v1/forecast?'+base+'&current=temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m,precipitation,soil_moisture_0_to_1cm,soil_temperature_0cm&daily=sunrise,sunset,daylight_duration&forecast_days=1';
+ const shared=json(forecast);
  const air='https://air-quality-api.open-meteo.com/v1/air-quality?'+base;
  const end=new Date(Date.now()-7*86400000).toISOString().slice(0,10),start=new Date(Date.now()-36*86400000).toISOString().slice(0,10);
  const archive='https://archive-api.open-meteo.com/v1/archive?'+base+'&start_date='+start+'&end_date='+end+'&daily=temperature_2m_mean,precipitation_sum';
  const jobs={
- weather:[forecast+'&current=temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m,precipitation',d=>({metrics:{'Temperatur °C':d.current.temperature_2m,'Luftfuktighet %':d.current.relative_humidity_2m,'Lufttryck hPa':d.current.surface_pressure,'Vind km/h':d.current.wind_speed_10m,'Nederbörd mm':d.current.precipitation}})],
- astronomy:[forecast+'&daily=sunrise,sunset,daylight_duration&forecast_days=1',d=>({metrics:{'Dagsljus timmar':d.daily.daylight_duration[0]/3600},items:['Soluppgång: '+d.daily.sunrise[0],'Solnedgång: '+d.daily.sunset[0]]})],
+ weather:[forecast,d=>({metrics:{'Temperatur °C':d.current.temperature_2m,'Luftfuktighet %':d.current.relative_humidity_2m,'Lufttryck hPa':d.current.surface_pressure,'Vind km/h':d.current.wind_speed_10m,'Nederbörd mm':d.current.precipitation}})],
+ astronomy:[forecast,d=>({metrics:{'Dagsljus timmar':d.daily.daylight_duration[0]/3600},items:['Soluppgång: '+d.daily.sunrise[0],'Solnedgång: '+d.daily.sunset[0]]})],
  environment:[air+'&current=pm10,pm2_5,european_aqi',d=>({metrics:{'PM10 µg/m³':d.current.pm10,'PM2,5 µg/m³':d.current.pm2_5,'Europeiskt luftkvalitetsindex':d.current.european_aqi},items:['Modellberäknad luftkvalitet.']})],
- hydrology:[forecast+'&current=soil_moisture_0_to_1cm,soil_temperature_0cm',d=>({metrics:{'Markfukt m³/m³':d.current.soil_moisture_0_to_1cm,'Marktemperatur °C':d.current.soil_temperature_0cm}})],
+ hydrology:[forecast,d=>({metrics:{'Markfukt m³/m³':d.current.soil_moisture_0_to_1cm,'Marktemperatur °C':d.current.soil_temperature_0cm}})],
  climate:[archive,d=>{let t=d.daily.temperature_2m_mean,r=d.daily.precipitation_sum;if(t.length!==30||r.length!==30||[...t,...r].some(x=>!Number.isFinite(x)))throw Error('Ofullständig period');return {metrics:{'Medeltemperatur 30 dagar °C':t.reduce((a,b)=>a+b,0)/30,'Nederbörd 30 dagar mm':r.reduce((a,b)=>a+b,0)},items:[start+' – '+end+' · historisk modellserie']}}]
  };
- await Promise.all(Object.entries(jobs).map(async ([id,[url,parse]])=>{let result;try{result={...parse(await json(url)),source:url,time:new Date().toISOString()};}catch(e){result={error:e.message}}if(place===p){if(!result.error){localData[id]=result;rememberLocal(p,id,result);await saveArchive()}else if(!localData[id])localData[id]=result;render()}}));
+ await Promise.all(Object.entries(jobs).map(async ([id,[url,parse]])=>{let result;try{result={...parse(await (url===forecast?shared:json(url))),source:url,time:new Date().toISOString()};}catch(e){result={error:e.message}}if(place===p){if(!result.error){localData[id]=result;rememberLocal(p,id,result);await saveArchive()}else if(!localData[id])localData[id]=result;render()}}));
 }
 function choose(p){place=p;try{localStorage.setItem('ais-place',JSON.stringify(p))}catch{};$('placeStatus').textContent='Vald ort: '+p.name;loadLocal()}
 $('placeStatus').textContent=place?'Vald ort: '+place.name:'Ingen egen ort vald. Visar Hebys arkiv.';
@@ -151,5 +178,19 @@ function download(name,content,type){let url=URL.createObjectURL(new Blob([conte
 $('exportJson').onclick=()=>download('aispheria-historik.json',JSON.stringify(snapshot()),'application/json');
 $('exportCsv').onclick=()=>{let rows=[['Tid UTC','Område','Modul','Mätvärde','Värde']];for(let [area,series] of [['GitHub / Heby för lokala moduler',history],...Object.entries(places)])for(let h of series)for(let [id,d] of Object.entries(h.data))for(let [k,v] of Object.entries(d.metrics||{}))rows.push([h.time,area,id,k,v]);let esc=v=>{let s=String(v??'');if(typeof v==='string'&&/^[=+@\-\t\r]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'};download('aispheria-historik.csv','\ufeff'+rows.map(r=>r.map(esc).join(';')).join('\r\n'),'text/csv;charset=utf-8')};
 $('importJson').onchange=async e=>{try{let s=JSON.parse(await e.target.files[0].text());if(s.format!=='aispheria-archive-v1'||!Array.isArray(s.history)||!s.places||typeof s.places!=='object')throw Error('Fel filformat');for(let rows of [s.history,...Object.values(s.places)]){if(!Array.isArray(rows)||rows.some(h=>!h||!Number.isFinite(Date.parse(h.time))||!h.data||typeof h.data!=='object'||Object.entries(h.data).some(([id,d])=>!Object.hasOwn(modules,id)||!d||typeof d!=='object'||(d.source&&!/^https:\/\//i.test(d.source)))))throw Error('Ogiltiga historikposter')}history=mergeRows(history,s.history);for(let [k,rows] of Object.entries(s.places))if(/^-?\d+\.\d{4},-?\d+\.\d{4}$/.test(k))places[k]=mergeRows(places[k]||[],rows);await saveArchive();render()}catch(err){report('Import misslyckades: '+err.message)}finally{e.target.value=''}};
-$('persistArchive').onclick=async()=>{try{report(await navigator.storage.persist()?'Beständig lagring beviljad.':'Webbläsaren beviljade inte beständig lagring. Exportera regelbundet.')}catch{report('Beständig lagring stöds inte här.')}};
+async function protection(request=false) {
+  const button=$('persistArchive')
+  const status=$('protection')
+  try {
+    const saved=request?await navigator.storage.persist():await navigator.storage.persisted()
+    button.hidden=saved
+    status.textContent=saved?'Beständig lagring beviljad. Rensar du webbplatsdata försvinner även historiken.':
+      (request?'Webbläsaren nekade skydd mot automatisk rensning. ':'Vanlig webbläsarlagring. ')+
+      'Webbläsaren kan rensa lokala data vid platsbrist. Exportera JSON för att kunna återställa historiken.'
+  } catch {
+    status.textContent='Skydd mot automatisk rensning kan inte bekräftas. Spara en JSON-kopia.'
+  }
+}
+$('persistArchive').onclick=()=>protection(true)
+protection()
 init();

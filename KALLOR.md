@@ -15,3 +15,9 @@ Detaljer finns i data/current.json. Från version 1.8 lagrar GitHubs historik m�
 ## Beslutet om nivå 3
 
 [Regeringens redogörelse den 23 maj 2025](https://www.regeringen.se/pressmeddelanden/2025/05/sakerhetspolisen-har-beslutat-om-sankt-terrorhotniva/) förklarar sänkningen från 4 till 3. Texten är en daterad sammanfattning. Kontrolltiden i appen gäller endast nivån. Krisinformation länkar vidare till Säpos bedömning den 9 januari 2026. Granska länkarna vid nya beslut.
+
+## Reservkällor och fördjupning i 1.11
+
+- Open-Meteo levererar väder, soldata och ytjord i ett anrop för Heby. Vid avbrott används [MET Norway](https://api.met.no/) för prognos och soltider. Tryck vid havsnivå har en separat mätserie. Nederbördsprognosen vid markdatafel är en kompletterande uppgift. Markfukt och marktemperatur räknas då som saknade.
+- [GDACS](https://www.gdacs.org/xml/rss.xml) har ett eget urval och ersätter tillfälligt NASA EONET med en separat serie. [CISA:s GitHub-kopia](https://github.com/cisagov/kev-data) används om katalogen på cisa.gov inte kan hämtas.
+- När Säpos nyhetssida inte kan läsas visas länken till bedömningen om Krisinformation anger den. Det verifierar inte innehållet på Säpos sida. [Brittiska utrikesdepartementets reseråd](https://www.gov.uk/foreign-travel-advice/sweden/safety-and-security#terrorism-in-sweden) är en separat, daterad sammanfattning. Granska den vid nya beslut. Den påverkar aldrig svensk nivå.
