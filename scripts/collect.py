@@ -16,7 +16,7 @@ def solar():
     if not 0<=value<=9:raise ValueError('Ogiltigt Kp-index')
     return {'source':u,'metrics':{'Kp-index':value},'items':['Observation UTC: '+str(stamp)]}
 def solarwind():
-    u='https://services.swpc.noaa.gov/products/solar-wind/plasma-1-day.json';rows=js(u);header=rows[0]
+    u='https://services.swpc.noaa.gov/products/solar-wind/plasma-7-day.json';rows=js(u);header=rows[0]
     row=next(r for r in reversed(rows[1:]) if all(r[header.index(k)] is not None for k in ('density','speed','temperature')))
     return {'source':u,'metrics':{'Solvind km/s':float(row[header.index('speed')]),'Protondensitet cm⁻³':float(row[header.index('density')]),'Temperatur K':float(row[header.index('temperature')])},'items':['Observation UTC: '+str(row[0])]}
 def economy():
@@ -29,6 +29,16 @@ def climate():
     d=js(u)['daily'];temps=[v for v in d['temperature_2m_mean'] if v is not None];rain=[v for v in d['precipitation_sum'] if v is not None]
     if len(temps)!=30 or len(rain)!=30:raise ValueError('Ofullständig 30-dagarsperiod')
     return {'source':u,'metrics':{'Medeltemperatur 30 dagar °C':round(sum(temps)/30,2),'Nederbörd 30 dagar mm':round(sum(rain),2)},'items':[f'Heby, historisk modellserie {start} – {end}. Inte klimatnormal.']}
+def globalhazards():
+    u='https://eonet.gsfc.nasa.gov/api/v3/events?status=open&days=30&limit=100';events=js(u)['events'];counts={};items=[]
+    for event in events:
+        for category in event.get('categories',[]):
+            title=category['title'];counts[title]=counts.get(title,0)+1
+        items.append(event['title'])
+    return {'source':u,'metrics':{'Öppna naturhändelser (max 100)':len(events),**counts},'items':['NASA EONET: urval av öppna händelser under 30 dagar, inte komplett global statistik.']+items[:20]}
+def cyber():
+    u='https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json';d=js(u);rows=d['vulnerabilities'];cut=(datetime.date.today()-datetime.timedelta(days=30)).isoformat();recent=[r for r in rows if r['dateAdded']>=cut]
+    return {'source':u,'metrics':{'Kända exploaterade sårbarheter':len(rows),'Tillagda senaste 30 dagar':len(recent)},'items':['CISA KEV, global teknisk riskindikator, inte svensk cyberhotnivå.']+[r['cveID']+' · '+r['vendorProject']+' '+r['product'] for r in sorted(recent,key=lambda r:r['dateAdded'],reverse=True)[:10]]}
 def security():
     u='https://api.krisinformation.se/v3/news';d=js(u);items=d if isinstance(d,list) else d['news'];return {'source':'https://www.krisinformation.se/','items':['Officiella krismeddelanden, inte en samlad hotnivå.']+[str(x.get('Headline') or x.get('headline') or x.get('Title') or x.get('title') or 'Meddelande – se källan') for x in items[:15]],'metrics':{'Antal hämtade meddelanden':len(items)}}
 def astronomy():
@@ -52,7 +62,7 @@ def hydrology():
 def disasters():
     u='https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson';d=js(u)['features'];return {'source':u,'metrics':{'Jordbävningar M4,5+ senaste dygnet':len(d)},'points':[{'lon':x['geometry']['coordinates'][0],'lat':x['geometry']['coordinates'][1],'mag':x['properties']['mag'],'place':x['properties']['place']} for x in d if x.get('geometry') and x['properties']['mag'] is not None],'items':[f"M {x['properties']['mag']} – {x['properties']['place']}" for x in d[:15]]}
 old=json.loads((P/'current.json').read_text()) if (P/'current.json').exists() else {};data={}
-for key,fn in [('weather',weather),('solar',solar),('security',security),('disasters',disasters),('astronomy',astronomy),('environment',environment),('energy',energy),('hydrology',hydrology),('solarwind',solarwind),('economy',economy),('climate',climate)]:
+for key,fn in [('weather',weather),('solar',solar),('security',security),('disasters',disasters),('astronomy',astronomy),('environment',environment),('energy',energy),('hydrology',hydrology),('solarwind',solarwind),('economy',economy),('climate',climate),('globalhazards',globalhazards),('cyber',cyber)]:
     try:data[key]={**fn(),'time':now()}
     except Exception as e:data[key]={**old.get('data',{}).get(key,{}),'error':type(e).__name__+': '+str(e)}
 record={'time':now(),'data':data};(P/'current.json').write_text(json.dumps(record,ensure_ascii=False));h=json.loads((P/'history.json').read_text()) if (P/'history.json').exists() else [];h.append({'time':record['time'],'data':{k:v for k,v in data.items() if not v.get('error')}});(P/'history.json').write_text(json.dumps(h[-9000:],ensure_ascii=False));
