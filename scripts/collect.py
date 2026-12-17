@@ -54,7 +54,28 @@ def cyber():
     u='https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json';d=js(u);rows=d['vulnerabilities'];cut=(datetime.date.today()-datetime.timedelta(days=30)).isoformat();recent=[r for r in rows if r['dateAdded']>=cut]
     return {'source':u,'metrics':{'Kända exploaterade sårbarheter':len(rows),'Tillagda senaste 30 dagar':len(recent)},'items':['CISA KEV, global teknisk riskindikator, inte svensk cyberhotnivå.']+[r['cveID']+' · '+r['vendorProject']+' '+r['product'] for r in sorted(recent,key=lambda r:r['dateAdded'],reverse=True)[:10]]}
 def security():
-    u='https://api.krisinformation.se/v3/news';d=js(u);items=d if isinstance(d,list) else d['news'];return {'source':'https://www.krisinformation.se/','items':['Officiella krismeddelanden, inte en samlad hotnivå.']+[str(x.get('Headline') or x.get('headline') or x.get('Title') or x.get('title') or 'Meddelande – se källan') for x in items[:15]],'metrics':{'Antal hämtade meddelanden':len(items)}}
+    base='https://api.krisinformation.se/v3/'
+    metrics={};items=['Källa: Krisinformation.se. Ingen samlad nationell hotnivå.']
+    for label,path in [('Krisnyheter','news?allcounties=true&days=30'),('VMA','vmas?allcounties=true')]:
+        try:
+            d=js(base+path)
+            if isinstance(d,dict):
+                d=next((v for k,v in d.items() if k.lower() in ('news','vmas','items','entries','data') and isinstance(v,list)),None)
+            if not isinstance(d,list) or any(not isinstance(x,dict) for x in d):
+                raise ValueError('Okänt svarsformat')
+            metrics[label+' – antal hämtade']=len(d)
+            items.append(label+': '+str(len(d))+' poster från källan')
+            for x in d[:15]:
+                fields={k.lower():v for k,v in x.items()}
+                title=fields.get('headline') or fields.get('title') or fields.get('name')
+                if not title: title='Rubrik saknas – kontrollera originalkällan'
+                stamp=fields.get('published') or fields.get('publishedat') or fields.get('updated') or ''
+                items.append(label+': '+str(title)+(' · '+str(stamp) if stamp else ''))
+        except Exception as e:
+            items.append(label+': uppgifter saknas – '+type(e).__name__)
+    if not metrics:raise RuntimeError('Båda krisinformationsflödena misslyckades')
+    items.append('Noll poster betyder inte att Sverige saknar hot. Kontrollera alltid officiella varningar direkt.')
+    return {'source':'https://www.krisinformation.se/','items':items,'metrics':metrics}
 def astronomy():
     u='https://api.open-meteo.com/v1/forecast?latitude=59.94&longitude=16.86&daily=sunrise,sunset,daylight_duration&timezone=Europe%2FStockholm&forecast_days=1';d=js(u)['daily']
     return {'source':u,'metrics':{'Dagsljus timmar':round(d['daylight_duration'][0]/3600,2)},'items':['Soluppgång: '+d['sunrise'][0].split('T')[-1],'Solnedgång: '+d['sunset'][0].split('T')[-1]]}
