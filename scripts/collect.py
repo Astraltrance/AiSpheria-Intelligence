@@ -56,7 +56,7 @@ def cyber():
 def security():
     base='https://api.krisinformation.se/v3/'
     metrics={};items=['Källa: Krisinformation.se. Ingen samlad nationell hotnivå.']
-    for label,path in [('Krisnyheter','news?allcounties=true&days=30'),('VMA','vmas?allcounties=true')]:
+    for label,path in [('Krisnyheter','news?allcounties=true'),('VMA','vmas?allcounties=true')]:
         try:
             d=js(base+path)
             if isinstance(d,dict):
@@ -75,14 +75,16 @@ def security():
             items.append(label+': uppgifter saknas – '+type(e).__name__)
     if not metrics:raise RuntimeError('Båda krisinformationsflödena misslyckades')
     items.append('Noll poster betyder inte att Sverige saknar hot. Kontrollera alltid officiella varningar direkt.')
-    return {'source':'https://www.krisinformation.se/','items':items,'metrics':metrics}
+    return {'source':'https://www.krisinformation.se/','items':items,'metrics':metrics,'partial_error':len(metrics)!=2}
 def security_extended():
     import re, html
     result=security()
-    url='https://sakerhetspolisen.se/verksamheten/nct.html'
+    url='https://www.sakerhetspolisen.se/verksamheten/nct.html'
     try:
         page=get(url).decode('utf-8')
         plain=' '.join(html.unescape(re.sub(r'<[^>]+>', ' ', page)).split())
+        plain=plain.replace('\u00ad','')
+        plain=re.sub(r'\s+([,.])',r'\1',plain)
         match=re.search(r'Terrorhotnivån ligger på ett (lågt|begränsat|förhöjt|högt|mycket högt) hot, en (etta|tvåa|trea|fyra|femma) på den femgradiga skalan',plain,re.I)
         levels={'etta':1,'tvåa':2,'trea':3,'fyra':4,'femma':5}
         labels={'lågt':1,'begränsat':2,'förhöjt':3,'högt':4,'mycket högt':5}
@@ -92,6 +94,7 @@ def security_extended():
         result['metrics']['Säpos officiella terrorhotnivå (1–5)']=level
         result['items'].insert(0,'Säpo/NCT: '+match[1].capitalize()+' hot. Källa kontrollerad '+now()+' · '+url)
     except Exception as e:
+        result['partial_error']=True
         result['items'].insert(0,'Terrorhotnivå: ej verifierad vid denna körning ('+type(e).__name__+'). '+url)
     result['items'].extend([
         'Strategisk bakgrund – Säpos lägesbild 18 mars 2026: Sverige behöver stärka motståndskraften mot säkerhetshot. Detta är en daterad bedömning, inte en aktuell incidentvarning.',
