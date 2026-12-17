@@ -21,3 +21,7 @@ Detaljer finns i data/current.json. Från version 1.8 lagrar GitHubs historik m�
 - Open-Meteo levererar väder, soldata och ytjord i ett anrop för Heby. Vid avbrott används [MET Norway](https://api.met.no/) för prognos och soltider. Tryck vid havsnivå har en separat mätserie. Nederbördsprognosen vid markdatafel är en kompletterande uppgift. Markfukt och marktemperatur räknas då som saknade.
 - [GDACS](https://www.gdacs.org/xml/rss.xml) har ett eget urval och ersätter tillfälligt NASA EONET med en separat serie. [CISA:s GitHub-kopia](https://github.com/cisagov/kev-data) används om katalogen på cisa.gov inte kan hämtas.
 - När Säpos nyhetssida inte kan läsas visas länken till bedömningen om Krisinformation anger den. Det verifierar inte innehållet på Säpos sida. [Brittiska utrikesdepartementets reseråd](https://www.gov.uk/foreign-travel-advice/sweden/safety-and-security#terrorism-in-sweden) är en separat, daterad sammanfattning. Granska den vid nya beslut. Den påverkar aldrig svensk nivå.
+
+## Aktualitet i 1.12
+
+Webbläsaren kontrollerar åldern var 30:e sekund och när fliken blir synlig. Efter tre timmar markeras uppgifter som äldre. En synlig sida frågar efter nya filer var 15:e minut. Detta ändrar inte insamlingens timschema. Hämtningen av aktuell bild och historik är separata. Räknaren avser 13 aktiverade moduler. De fem planerade modulerna ingår inte.
