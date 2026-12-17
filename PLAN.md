@@ -1,5 +1,9 @@
 # Projektplan
 
+## 1.16 – Ny översikt
+
+Kontrollera fyra mätkort, nyhetsurval och källstatus på mobil och dator. Testa områdesval i Sveriges lägesbild med VMA och poster utan område.
+
 ## 1.15 – Stabilitet
 
 Kör python scripts/check_115.py från projektroten med Playwright och Chromium. Testa ändrat VMA, oförändrat stängt VMA, två samtidiga flikar, partiell import, tangentbordsval och offlineväxling mellan integritetspolicy och app. Kör även scripts/check_p0.py.
@@ -39,7 +43,7 @@ Infört separata källstatusar, regionala varningar med råd, Polisens notiser, 
 ## Nästa prioriteringar
 
 1. Följ upp källstatus efter nästa schemalagda insamling.
-2. Lägg till länsfilter. Rikstäckande VMA ska alltid visas och okänd geografi får inte döljas.
+2. Utvärdera länsindelning för SMHI:s geografiska områden. Exakt områdesfilter finns i 1.16. Rikstäckande VMA ska alltid visas och okänd geografi får inte döljas.
 3. Visa vad som ändrats sedan föregående insamling. Använd stabila käll-ID och testa att avbrott inte tolkas som avslutade varningar.
 4. Kontrollera återläsning av lokala kopior och offentliga dagsarkiv vid versionsbyte.
 

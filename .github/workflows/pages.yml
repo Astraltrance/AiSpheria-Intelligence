@@ -23,7 +23,7 @@ jobs:
         with:
           ref: main
       - uses: actions/configure-pages@v5
-      - run: mkdir public && cp index.html privacy.html app.js manifest.json sw.js icon.svg public/ && cp -r data public/
+      - run: mkdir public && cp index.html privacy.html app.js manifest.json sw.js ui.css aurora.webp icon.svg public/ && cp -r data public/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public

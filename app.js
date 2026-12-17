@@ -10,6 +10,88 @@ const modules={weather:'Väder',solar:'Rymdväder',solarwind:'Solvind',security:
  for(const p of points){let c=shape('circle',{cx:p.lon+180,cy:90-p.lat,r:Math.max(3,p.mag-1),fill:'#ffb38a',stroke:'#fff','stroke-width':0.5,tabindex:0});let title=document.createElementNS(ns,'title');title.textContent='M '+p.mag+' · '+p.place;c.append(title);c.addEventListener('click',()=>detail.textContent='M '+p.mag+' · '+p.place);c.addEventListener('focus',()=>detail.textContent='M '+p.mag+' · '+p.place)}
  a.append(svg);let detail=el('small','Tryck på en punkt för plats och magnitud. Koordinatnät utan kustlinjer.',a);
 }
+let region=''
+function regionMenu(sources,card){
+  const areas=new Set(sources.filter(f=>['Polisen','SMHI'].includes(f.name))
+    .flatMap(f=>(f.entries||[]).map(r=>r.region)).filter(Boolean))
+  if(!areas.size){region='';return}
+  if(!areas.has(region)) region=''
+  const label=el('label','Område för SMHI och Polisen ',card)
+  const menu=el('select','',label)
+  menu.id='areas'
+  el('option','Alla områden',menu).value=''
+  for(const area of [...areas].sort((a,b)=>a.localeCompare(b,'sv'))) el('option',area,menu)
+  menu.value=region
+  menu.onchange=()=>{region=menu.value;redraw();$('areas')?.focus()}
+  el('small','Endast områden i urvalet. VMA och poster utan område visas alltid.',card)
+}
+function overview(){
+  const root=$('cards')
+  const hero=el('section','',root)
+  hero.className='hero'
+  el('b','SVERIGE   /   OMVÄRLD   /   RYMD',hero)
+  el('h2','Läget just nu',hero)
+  el('p',(archiveCurrent?.imported?'Importerad kopia': 'Senaste insamling')+' · '+fmt(archiveCurrent?.time),hero)
+  const strip=el('div','',root)
+  strip.className='strip'
+  for(const [id,title,key,unit] of [
+    ['weather',place?.name||'Heby','Temperatur °C','°C'],
+    ['solar','Kp-index','Kp-index',''],
+    ['solarwind','Solvind','Solvind km/s','km/s'],
+    ['energy','Elpris SE3','Spotpris SE3 kr/kWh','kr/kWh']
+  ]){
+    const local=place&&id==='weather'
+    const d=local?localData[id]:current[id]
+    const tile=el('button','',strip)
+    tile.onclick=()=>navigate(id)
+    el('span',title,tile)
+    const v=d?.metrics?.[key]
+    const number=n=>n.toLocaleString('sv-SE',{maximumFractionDigits:2})
+    el('strong',Number.isFinite(v)?number(v):'—',tile).append(el('small',unit,document.createDocumentFragment()))
+    const rows=(local?localHistory():history).map(h=>h.data?.[id])
+      .filter(x=>Number.isFinite(x?.metrics?.[key])&&Date.parse(x.time)<Date.parse(d?.time)).slice(-23)
+    let change=''
+    if(rows.length&&Number.isFinite(v)){
+      const delta=v-rows.at(-1).metrics[key]
+      change=(delta>0?'+':'')+number(delta)+' sedan '+fmt(rows.at(-1).time).slice(5)
+      const points=[...rows,d].map(x=>[Date.parse(x.time),x.metrics[key]])
+      const values=points.map(p=>p[1]),min=Math.min(...values),max=Math.max(...values)
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+      svg.setAttribute('viewBox','0 0 200 34')
+      svg.setAttribute('preserveAspectRatio','none')
+      svg.setAttribute('aria-hidden','true')
+      const line=document.createElementNS(svg.namespaceURI,'polyline')
+      line.setAttribute('points',points.map(([t,y])=>[1+198*(t-points[0][0])/(points.at(-1)[0]-points[0][0]),max===min?17:31-28*(y-min)/(max-min)].join(',')).join(' '))
+      svg.append(line)
+      tile.append(svg)
+    }
+    const state=moduleState(id)
+    el('small',state==='aktuella'?change||fmt(d.time):state+' · '+fmt(d?.time),tile).className=state==='aktuella'?'':'error'
+  }
+  const split=el('div','',root)
+  split.className='split'
+  const security=el('article','',split)
+  el('h2',modules.security,security)
+  sverige(current.security,security)
+  const news=el('article','',split)
+  el('h2','Nyhetsurval',news)
+  for(const id of ['geopolitics','science','health','transport']){
+    const d=current[id]
+    el('button',modules[id],news).onclick=()=>navigate(id)
+    if(moduleState(id)!=='aktuella') el('small',moduleState(id),news).className='error'
+    topicEntries({entries:d?.entries?.slice(0,2)},news,id)
+  }
+  const directory=el('article','',root)
+  el('h2','Alla områden och datastatus',directory)
+  const list=el('div','',directory)
+  list.className='directory'
+  for(const id of enabled){
+    const button=el('button',modules[id],list)
+    const d=place&&localIds.includes(id)?localData[id]:current[id]
+    el('small',moduleState(id)+' · '+fmt(d?.time),button)
+    button.onclick=()=>navigate(id)
+  }
+}
 function sverige(d, card) {
   const age = stamp => Date.now()-Date.parse(stamp)
 
@@ -105,10 +187,10 @@ function sverige(d, card) {
     el('p','Detaljerade flöden saknas i den här arkivposten.',card)
     link(card,'Krisinformation.se','https://www.krisinformation.se/')
   }
-  if(!overview) card=el('div','',parent)
+  if(!overview){card=el('div','',parent);regionMenu(sources,card)}
   for(const f of sources) {
     const box=el('details','',card)
-    const rows=f.entries||[]
+    const rows=(f.entries||[]).filter(r=>overview||!region||!['Polisen','SMHI'].includes(f.name)||!r.region||r.region===region)
     if(f.name==='VMA') box.dataset.stateKey='vma:'+JSON.stringify(rows)
     const old=stale||!fresh(f.checked)
     const label={SMHI:'SMHI · varningar och meddelanden',Polisen:'Polisen · senaste urvalet',VMA:'Viktigt meddelande till allmänheten'}[f.name]||f.name
@@ -119,7 +201,7 @@ function sverige(d, card) {
     box.open=!!rows.length&&(f.name==='VMA'||(!overview&&f.name==='SMHI'))
     el('small','Kontroll '+fmt(f.checked),box)
     link(box,'Kontrollera hos '+(f.name==='VMA'||f.name==='Krisnyheter'?'Krisinformation.se':f.name),f.source)
-    if(f.error||!rows.length) el('p',f.error?'Källan kunde inte läsas.':'Tomt svar vid kontrollen. Risker kan ändå finnas.',box)
+    if(f.error||!rows.length) el('p',f.error?'Källan kunde inte läsas.':f.entries?.length?'Inga poster matchar filtret.':'Tomt svar vid kontrollen. Risker kan ändå finnas.',box)
     if(f.name==='Polisen') el('p','Preliminära notiser i urval. Antalet visar inte brottsutvecklingen.',box)
     for(const row of rows) {
       const entry=el('details','',box)
@@ -221,7 +303,7 @@ function topicEntries(d,a,id){
   }
   if(overview&&entries.length>2) el('button','Visa alla '+entries.length+' notiser',a).onclick=()=>navigate(id)
 }
-function render(){ $('cards').replaceChildren();navigation();$('note').textContent=enabled.length+' aktiva moduler · '+coverage();for(const [id,name] of Object.entries(modules)){if(active!=='all'&&active!==id)continue;let a=el('article','',$('cards'));el('h2',name+(localIds.includes(id)?' · '+(place?.name||'Heby (arkiv)'):''),a);let d=place&&localIds.includes(id)?localData[id]:current[id];if(id==='security'){sverige(d,a);continue}if(!d){el('p',enabled.includes(id)?'Uppgifter saknas.':place&&localIds.includes(id)?'Lokala data inväntas.':'Datakälla ännu inte aktiverad.',a);continue}let status=el('small',d.error?'Fel · '+d.error:'Hämtad: '+fmt(d.time),a);status.className=d.error?'error':'ok';if(!d.error&&!fresh(d.time)){status.className='error';status.textContent='Äldre hämtning: '+fmt(d.time)}if(d.error&&d.time)el('p','Senaste lyckade hämtning: '+fmt(d.time),a);if(d.fallback)el('p','Reservkälla används',a);if(d.entries)topicEntries(d,a,id);if(d.source){let l=el('a','Källa',a);l.href=d.source;l.target='_blank';l.rel='noopener noreferrer'}for(const [key,value] of Object.entries(d.metrics||{})){el('p',key,a);el('strong',typeof value==='number'?value.toLocaleString('sv-SE',{maximumFractionDigits:2}):String(value??'Saknas'),a);let cutoff=Date.now()-Number($('range').value)*86400000;let vals=(place&&localIds.includes(id)?localHistory():history).filter(h=>Date.parse(h.time)>=cutoff).map(h=>({t:Date.parse(h.time),v:h.data?.[id]?.metrics?.[key]})).filter(x=>typeof x.v==='number'&&Number.isFinite(x.v));if(vals.length===1)el('small','Historik: 1 mätning, diagram visas efter nästa.',a);if(vals.length>1){let lo=Math.min(...vals.map(x=>x.v)),hi=Math.max(...vals.map(x=>x.v));let svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 300 110');let line=document.createElementNS(svg.namespaceURI,'polyline');line.setAttribute('points',vals.map((x,i)=>`${10+280*(x.t-vals[0].t)/(vals[vals.length-1].t-vals[0].t||1)},${95-80*(x.v-lo)/(hi-lo||1)}`).join(' '));line.setAttribute('stroke','#38bdf8');line.setAttribute('stroke-width','2');line.setAttribute('fill','none');svg.append(line);a.append(svg);el('small',`Min ${lo} · Max ${hi} · ${vals.length} mätningar`,a)}}if(id==='solar'&&typeof d.metrics?.['Kp-index']==='number'){let kp=d.metrics['Kp-index'];let m=el('meter','',a);m.min=0;m.max=9;m.low=4;m.high=5;m.optimum=0;m.value=kp;el('p',kp>=5?'Geomagnetisk storm enligt Kp-skalan':'Under stormgränsen Kp 5',a)}if(id==='disasters')map(d.points,a);for(const item of d.items||[])el('p',item,a)}}$('range').onchange=render;
+function render(){ $('cards').replaceChildren();navigation();$('note').textContent=enabled.length+' aktiva moduler · '+coverage();if(active==='all')return overview();for(const [id,name] of Object.entries(modules)){if(active!=='all'&&active!==id)continue;let a=el('article','',$('cards'));el('h2',name+(localIds.includes(id)?' · '+(place?.name||'Heby (arkiv)'):''),a);let d=place&&localIds.includes(id)?localData[id]:current[id];if(id==='security'){sverige(d,a);continue}if(!d){el('p',enabled.includes(id)?'Uppgifter saknas.':place&&localIds.includes(id)?'Lokala data inväntas.':'Datakälla ännu inte aktiverad.',a);continue}let status=el('small',d.error?'Fel · '+d.error:'Hämtad: '+fmt(d.time),a);status.className=d.error?'error':'ok';if(!d.error&&!fresh(d.time)){status.className='error';status.textContent='Äldre hämtning: '+fmt(d.time)}if(d.error&&d.time)el('p','Senaste lyckade hämtning: '+fmt(d.time),a);if(d.fallback)el('p','Reservkälla används',a);if(d.entries)topicEntries(d,a,id);if(d.source){let l=el('a','Källa',a);l.href=d.source;l.target='_blank';l.rel='noopener noreferrer'}for(const [key,value] of Object.entries(d.metrics||{})){el('p',key,a);el('strong',typeof value==='number'?value.toLocaleString('sv-SE',{maximumFractionDigits:2}):String(value??'Saknas'),a);let cutoff=Date.now()-Number($('range').value)*86400000;let vals=(place&&localIds.includes(id)?localHistory():history).filter(h=>Date.parse(h.time)>=cutoff).map(h=>({t:Date.parse(h.time),v:h.data?.[id]?.metrics?.[key]})).filter(x=>typeof x.v==='number'&&Number.isFinite(x.v));if(vals.length===1)el('small','Historik: 1 mätning, diagram visas efter nästa.',a);if(vals.length>1){let lo=Math.min(...vals.map(x=>x.v)),hi=Math.max(...vals.map(x=>x.v));let svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 300 110');let line=document.createElementNS(svg.namespaceURI,'polyline');line.setAttribute('points',vals.map((x,i)=>`${10+280*(x.t-vals[0].t)/(vals[vals.length-1].t-vals[0].t||1)},${95-80*(x.v-lo)/(hi-lo||1)}`).join(' '));line.setAttribute('stroke','#38bdf8');line.setAttribute('stroke-width','2');line.setAttribute('fill','none');svg.append(line);a.append(svg);el('small',`Min ${lo} · Max ${hi} · ${vals.length} mätningar`,a)}}if(id==='solar'&&typeof d.metrics?.['Kp-index']==='number'){let kp=d.metrics['Kp-index'];let m=el('meter','',a);m.min=0;m.max=9;m.low=4;m.high=5;m.optimum=0;m.value=kp;el('p',kp>=5?'Geomagnetisk storm enligt Kp-skalan':'Under stormgränsen Kp 5',a)}if(id==='disasters')map(d.points,a);for(const item of d.items||[])el('p',item,a)}}$('range').onchange=render;
 
 const fresh = stamp => {
   const age=Date.now()-Date.parse(stamp)
