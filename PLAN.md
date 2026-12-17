@@ -42,3 +42,9 @@ Infört separata källstatusar, regionala varningar med råd, Polisens notiser, 
 2. Lägg till länsfilter. Rikstäckande VMA ska alltid visas och okänd geografi får inte döljas.
 3. Visa vad som ändrats sedan föregående insamling. Använd stabila käll-ID och testa att avbrott inte tolkas som avslutade varningar.
 4. Kontrollera återläsning av lokala kopior och offentliga dagsarkiv vid versionsbyte.
+
+## Granskningshistorik
+
+[Första granskningen](GRANSKNING.md) och [omtestet av 1.11](GRANSKNING-2.md) beskriver tidigare versioner. Projektet använder nu enbart GitHub och lokala filer. De fem felen i [granskningen av 1.14](GRANSKNING-1.14.md) åtgärdades i 1.15 och har regressionstester i scripts/check_115.py.
+
+Inför nästa version, kontrollera även återställning och navigation på en fysisk Android-enhet med förstorad text och skärmläsare.
