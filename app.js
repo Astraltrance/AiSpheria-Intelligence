@@ -137,7 +137,7 @@ function sverige(d, card) {
   }
   if(overview) {
     const button=el('button','Visa hela lägesbilden',card)
-    button.onclick=()=>{active='security';render();$('cards').scrollIntoView()}
+    button.onclick=()=>navigate('security')
     return
   }
   card=left
@@ -162,8 +162,65 @@ function sverige(d, card) {
   if(!sources.length) for(const item of d?.items||[]) el('p',item,card)
 }
 
-function render(){ $('cards').replaceChildren();$('nav').replaceChildren();for(const [id,name] of [['all','Översikt'],...Object.entries(modules)]){let b=el('button',name,$('nav'));b.className=id===active?'active':'';b.onclick=()=>{active=id;render()}}$('note').textContent=enabled.length+' aktiva moduler · '+coverage();for(const [id,name] of Object.entries(modules)){if(active!=='all'&&active!==id)continue;let a=el('article','',$('cards'));el('h2',name+(localIds.includes(id)?' · '+(place?.name||'Heby (arkiv)'):''),a);let d=place&&localIds.includes(id)?localData[id]:current[id];if(id==='security'){sverige(d,a);continue}if(!d){el('p',enabled.includes(id)?'Uppgifter saknas.':place&&localIds.includes(id)?'Lokala data inväntas.':'Datakälla ännu inte aktiverad.',a);continue}let status=el('small',d.error?'Fel · '+d.error:'Hämtad: '+fmt(d.time),a);status.className=d.error?'error':'ok';if(!d.error&&!fresh(d.time)){status.className='error';status.textContent='Äldre hämtning: '+fmt(d.time)}if(d.error&&d.time)el('p','Senaste lyckade hämtning: '+fmt(d.time),a);if(d.fallback)el('p','Reservkälla används',a);if(d.source){let l=el('a','Källa',a);l.href=d.source;l.target='_blank';l.rel='noopener noreferrer'}for(const [key,value] of Object.entries(d.metrics||{})){el('p',key,a);el('strong',typeof value==='number'?value.toLocaleString('sv-SE',{maximumFractionDigits:2}):String(value??'Saknas'),a);let cutoff=Date.now()-Number($('range').value)*86400000;let vals=(place&&localIds.includes(id)?localHistory():history).filter(h=>Date.parse(h.time)>=cutoff).map(h=>({t:Date.parse(h.time),v:h.data?.[id]?.metrics?.[key]})).filter(x=>typeof x.v==='number'&&Number.isFinite(x.v));if(vals.length===1)el('small','Historik: 1 mätning, diagram visas efter nästa.',a);if(vals.length>1){let lo=Math.min(...vals.map(x=>x.v)),hi=Math.max(...vals.map(x=>x.v));let svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 300 110');let line=document.createElementNS(svg.namespaceURI,'polyline');line.setAttribute('points',vals.map((x,i)=>`${10+280*(x.t-vals[0].t)/(vals[vals.length-1].t-vals[0].t||1)},${95-80*(x.v-lo)/(hi-lo||1)}`).join(' '));line.setAttribute('stroke','#38bdf8');line.setAttribute('stroke-width','2');line.setAttribute('fill','none');svg.append(line);a.append(svg);el('small',`Min ${lo} · Max ${hi} · ${vals.length} mätningar`,a)}}if(id==='solar'&&typeof d.metrics?.['Kp-index']==='number'){let kp=d.metrics['Kp-index'];let m=el('meter','',a);m.min=0;m.max=9;m.low=4;m.high=5;m.optimum=0;m.value=kp;el('p',kp>=5?'Geomagnetisk storm enligt Kp-skalan':'Under stormgränsen Kp 5',a)}if(id==='disasters')map(d.points,a);for(const item of d.items||[])el('p',item,a)}}$('range').onchange=render;
-const enabled = Object.keys(modules).filter(id=>!['geopolitics','health','satellites','science','transport'].includes(id))
+const groups=[
+  ['Samhälle och säkerhet',['security','geopolitics','cyber','transport','health','economy','energy']],
+  ['Jord och miljö',['weather','climate','environment','hydrology','disasters','globalhazards']],
+  ['Rymd och forskning',['astronomy','solar','solarwind','satellites','science']]
+]
+const enabled=groups.flatMap(([,ids])=>ids)
+function navigate(id){
+  active=id
+  render()
+  $('cards').scrollIntoView({block:'start'})
+  $('cards').focus({preventScroll:true})
+}
+function navigation(){
+  const nav=$('nav')
+  if(!nav.children.length){
+    for(const id of ['all','security']){
+      const button=el('button',id==='all'?'Översikt':'Sveriges lägesbild',nav)
+      button.dataset.topic=id
+      button.onclick=()=>navigate(id)
+    }
+    const label=el('label','Välj område ',nav)
+    const menu=el('select','',label)
+    menu.id='topicMenu'
+    el('option','Alla områden',menu).value='all'
+    for(const [name,ids] of groups){
+      const section=el('optgroup','',menu)
+      section.label=name
+      for(const id of ids) el('option',modules[id],section).value=id
+    }
+    menu.onchange=()=>navigate(menu.value)
+  }
+  $('topicMenu').value=active
+  for(const button of nav.querySelectorAll('button')){
+    const selected=button.dataset.topic===active
+    button.classList.toggle('active',selected)
+    button.setAttribute('aria-pressed',String(selected))
+  }
+}
+function topicEntries(d,a,id){
+  const entries=d.entries||[]
+  const overview=active==='all'
+  if(d.label) el('p',d.label,a).className='publisher'
+  for(const row of entries.slice(0,overview?2:entries.length)){
+    const section=el('section','',a)
+    section.className='story'
+    if(row.time) el('small',[row.category,fmt(row.time)].filter(Boolean).join(' · '),section)
+    if(row.url&&/^https:\/\//i.test(row.url)){
+      const anchor=el('a',row.title,section)
+      anchor.href=row.url
+      anchor.target='_blank'
+      anchor.rel='noopener noreferrer'
+      if(id!=='transport') anchor.lang='en'
+    }else el('b',row.title,section)
+    if(row.text&&!overview) el('p',row.text,section)
+  }
+  if(overview&&entries.length>2) el('button','Visa alla '+entries.length+' notiser',a).onclick=()=>navigate(id)
+}
+function render(){ $('cards').replaceChildren();navigation();$('note').textContent=enabled.length+' aktiva moduler · '+coverage();for(const [id,name] of Object.entries(modules)){if(active!=='all'&&active!==id)continue;let a=el('article','',$('cards'));el('h2',name+(localIds.includes(id)?' · '+(place?.name||'Heby (arkiv)'):''),a);let d=place&&localIds.includes(id)?localData[id]:current[id];if(id==='security'){sverige(d,a);continue}if(!d){el('p',enabled.includes(id)?'Uppgifter saknas.':place&&localIds.includes(id)?'Lokala data inväntas.':'Datakälla ännu inte aktiverad.',a);continue}let status=el('small',d.error?'Fel · '+d.error:'Hämtad: '+fmt(d.time),a);status.className=d.error?'error':'ok';if(!d.error&&!fresh(d.time)){status.className='error';status.textContent='Äldre hämtning: '+fmt(d.time)}if(d.error&&d.time)el('p','Senaste lyckade hämtning: '+fmt(d.time),a);if(d.fallback)el('p','Reservkälla används',a);if(d.entries)topicEntries(d,a,id);if(d.source){let l=el('a','Källa',a);l.href=d.source;l.target='_blank';l.rel='noopener noreferrer'}for(const [key,value] of Object.entries(d.metrics||{})){el('p',key,a);el('strong',typeof value==='number'?value.toLocaleString('sv-SE',{maximumFractionDigits:2}):String(value??'Saknas'),a);let cutoff=Date.now()-Number($('range').value)*86400000;let vals=(place&&localIds.includes(id)?localHistory():history).filter(h=>Date.parse(h.time)>=cutoff).map(h=>({t:Date.parse(h.time),v:h.data?.[id]?.metrics?.[key]})).filter(x=>typeof x.v==='number'&&Number.isFinite(x.v));if(vals.length===1)el('small','Historik: 1 mätning, diagram visas efter nästa.',a);if(vals.length>1){let lo=Math.min(...vals.map(x=>x.v)),hi=Math.max(...vals.map(x=>x.v));let svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 300 110');let line=document.createElementNS(svg.namespaceURI,'polyline');line.setAttribute('points',vals.map((x,i)=>`${10+280*(x.t-vals[0].t)/(vals[vals.length-1].t-vals[0].t||1)},${95-80*(x.v-lo)/(hi-lo||1)}`).join(' '));line.setAttribute('stroke','#38bdf8');line.setAttribute('stroke-width','2');line.setAttribute('fill','none');svg.append(line);a.append(svg);el('small',`Min ${lo} · Max ${hi} · ${vals.length} mätningar`,a)}}if(id==='solar'&&typeof d.metrics?.['Kp-index']==='number'){let kp=d.metrics['Kp-index'];let m=el('meter','',a);m.min=0;m.max=9;m.low=4;m.high=5;m.optimum=0;m.value=kp;el('p',kp>=5?'Geomagnetisk storm enligt Kp-skalan':'Under stormgränsen Kp 5',a)}if(id==='disasters')map(d.points,a);for(const item of d.items||[])el('p',item,a)}}$('range').onchange=render;
+
 const fresh = stamp => {
   const age=Date.now()-Date.parse(stamp)
   return age>=-60000 && age<10800000
@@ -222,6 +279,7 @@ function validateRow(row,live=false){
   for(const [id,d] of Object.entries(row.data)){
     requireValid(Object.hasOwn(modules,id)&&object(d))
     if(live&&!d.error) requireValid(timestamp(d.time)&&object(d.metrics))
+    if(d.entries!=null) requireValid(Array.isArray(d.entries)&&d.entries.every(r=>object(r)&&typeof r.title==='string'))
     if(d.items!=null) requireValid(Array.isArray(d.items))
     if(d.points!=null) requireValid(Array.isArray(d.points)&&d.points.every(object))
     for(const groups of [d.feeds,d.bulletins]){

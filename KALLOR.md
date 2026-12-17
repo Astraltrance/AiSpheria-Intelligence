@@ -33,3 +33,15 @@ Källkontrollen redovisar vilka av NCT och Krisinformation som lämnat en tolkba
 ## 1.13.2 – Underlag för beslutet i januari
 
 Sammanfattningen bygger på den återgivna [Säpo-artikeln från 9 januari 2026](https://www.sakerhetspolisen.se/ovriga-sidor/nyheter/nyheter/2026-01-09-fortsatt-forhojd-terrorhotniva-i-allvarligt-sakerhetslage.html) och utdraget från NCT:s årsbedömning. Artikeltexten har granskats manuellt utifrån tillhandahållet material. Automatiken kontrollerar nivån och rapportlänken. Ändringar av innehållet på samma adress kräver ny manuell granskning.
+
+## 1.14 – Nya områden
+
+| Område | Tolkning |
+|---|---|
+| Geopolitik | [FN:s nyheter om fred och säkerhet](https://news.un.org/feed/subscribe/en/news/topic/peace-and-security/feed/rss.xml). Redaktionsurval på engelska. |
+| Smittspridning | [ECDC](https://www.ecdc.europa.eu/en/taxonomy/term/1310/feed) publicerar epidemiologiska uppdateringar om utbrott. Rapportantal säger inget om antalet smittade i Sverige. |
+| Vetenskap | [ESA](https://www.esa.int/rssfeed/Our_Activities/Space_Science) täcker rymdforskning. |
+| Infrastruktur | [Sveriges Radio](https://api.sr.se/api/v2/traffic/messages?format=json&size=100) visar trafik- och samhällsmeddelanden. Högst 100 i urvalet, 15 senaste visas. |
+| Satelliter | [Where the ISS at?](https://api.wheretheiss.at/v1/satellites/25544) ger en tidsstämplad position. Positioner äldre än en timme vid insamlingen utesluts. [CelesTrak](https://celestrak.org/NORAD/elements/gp.php?GROUP=stations&FORMAT=json) ger omlopp per dygn för Tianhe. Omloppstiden är 1440 minuter delat med det värdet. |
+
+För de tre artikelflödena visas upp till åtta rubriker. Trettiodagarstalet räknar bara daterade poster som finns kvar i respektive flöde. Kontrollera alltid artikelns datum. Historiken sparar mätvärden och dagsarkivet innehåller även den senaste lägesbilden.
