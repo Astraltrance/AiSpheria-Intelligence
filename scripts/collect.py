@@ -53,7 +53,7 @@ def globalhazards():
 def cyber():
     u='https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json';d=js(u);rows=d['vulnerabilities'];cut=(datetime.date.today()-datetime.timedelta(days=30)).isoformat();recent=[r for r in rows if r['dateAdded']>=cut]
     return {'source':u,'metrics':{'Kända exploaterade sårbarheter':len(rows),'Tillagda senaste 30 dagar':len(recent)},'items':['CISA KEV, global teknisk riskindikator, inte svensk cyberhotnivå.']+[r['cveID']+' · '+r['vendorProject']+' '+r['product'] for r in sorted(recent,key=lambda r:r['dateAdded'],reverse=True)[:10]]}
-from sverige import feeds
+from sverige import feeds, assessment, METRIC
 def security_extended():
     import re, html
     sources = feeds(js, now)
@@ -62,23 +62,11 @@ def security_extended():
     for f in sources:
         if 'error' not in f:
             result['metrics'][f['name']+' – antal hämtade'] = len(f['entries'])
-    url='https://www.sakerhetspolisen.se/verksamheten/nct.html'
-    try:
-        page=get(url).decode('utf-8')
-        plain=' '.join(html.unescape(re.sub(r'<[^>]+>', ' ', page)).split())
-        plain=plain.replace('\u00ad','')
-        plain=re.sub(r'\s+([,.])',r'\1',plain)
-        match=re.search(r'Terrorhotnivån ligger på ett (lågt|begränsat|förhöjt|högt|mycket högt) hot, en (etta|tvåa|trea|fyra|femma) på den femgradiga skalan',plain,re.I)
-        levels={'etta':1,'tvåa':2,'trea':3,'fyra':4,'femma':5}
-        labels={'lågt':1,'begränsat':2,'förhöjt':3,'högt':4,'mycket högt':5}
-        if not match or levels[match[2].lower()]!=labels[match[1].lower()]:
-            raise ValueError('Källans formulering kunde inte verifieras')
-        level=levels[match[2].lower()]
-        result['metrics']['Säpos officiella terrorhotnivå (1–5)']=level
-        result['items'].insert(0,'Säpo/NCT: '+match[1].capitalize()+' hot. Källa kontrollerad '+now()+' · '+url)
-    except Exception as e:
-        result['partial_error']=True
-        result['items'].insert(0,'Terrorhotnivå: ej verifierad vid denna körning ('+type(e).__name__+'). '+url)
+    threat = result['threat'] = assessment(get, now)
+    if 'level' in threat:
+        result['metrics'][METRIC] = threat['level']
+    else:
+        result['partial_error'] = True
     from html.parser import HTMLParser
     from urllib.parse import urljoin, urlsplit
     class NewsLinks(HTMLParser):

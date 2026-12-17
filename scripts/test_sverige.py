@@ -29,3 +29,15 @@ class Sweden(unittest.TestCase):
         result = collect.security_extended()
         self.assertFalse(any(f['entries'] for f in result['bulletins']))
         self.assertNotIn('Säpos officiella terrorhotnivå (1–5)', result['metrics'])
+
+    def test_assessment(self):
+        from sverige import assessment, NCT
+        crisis = 'Säkerhetspolisen bedömer att terrorhotnivån i Sverige är förhöjd, vilket motsvarar nivå tre på den femgradiga terrorhotskalan.'
+        nct = 'Terrorhotnivån ligger på ett högt hot, en fyra på den femgradiga skalan'
+        def check(a,b):
+            return assessment(lambda url: (a if url==NCT else b).encode(),lambda:'test')
+        self.assertEqual(check('',crisis)['level'],3)
+        self.assertEqual(check(nct,'')['level'],4)
+        self.assertEqual(check(nct,crisis)['status'],'conflict')
+        self.assertEqual(check('',crisis.replace('tre','två'))['status'],'conflict')
+        self.assertEqual(check('','')['status'],'missing')
