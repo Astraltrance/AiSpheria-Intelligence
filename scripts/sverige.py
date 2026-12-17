@@ -1,0 +1,76 @@
+"""Normalisera offentliga svenska flöden utan att beräkna en egen hotnivå."""
+import datetime as dt
+import html
+import re
+from urllib.parse import urljoin, urlsplit
+
+KRIS = 'https://www.krisinformation.se/'
+POLIS = 'https://polisen.se/'
+SMHI = 'https://www.smhi.se/vader/varningar-och-brandrisk/varningar'
+
+
+def clean(value):
+    return ' '.join(html.unescape(re.sub('<[^>]*>', ' ', str(value or ''))).split())
+
+
+def link(base, path):
+    url = urljoin(base, str(path or ''))
+    parts = urlsplit(url)
+    return url if parts.scheme == 'https' and parts.hostname == urlsplit(base).hostname else base
+
+
+def notices(rows):
+    for row in rows:
+        fields = {k.lower(): v for k, v in row.items()}
+        title = fields.get('headline') or fields.get('title') or fields.get('name')
+        if not title:
+            raise ValueError('Rubrik saknas')
+        yield dict(title=clean(title), text=clean(fields.get('preamble') or fields.get('pushmessage') or fields.get('bodytext')),
+                   time=fields.get('updated') or fields.get('published') or fields.get('publishedat'),
+                   url=link(KRIS, fields.get('web') or fields.get('url')))
+
+
+def warnings(rows):
+    for event in rows:
+        for area in event['warningAreas']:
+            yield dict(title=area.get('eventDescription', {}).get('sv') or event['event']['sv'],
+                       region=area['areaName']['sv'], level=area['warningLevel']['sv'],
+                       code=area['warningLevel']['code'], start=area.get('approximateStart'),
+                       end=area.get('approximateEnd'), time=area.get('published'),
+                       details=[(d['title']['sv'], d['text']['sv']) for d in area['descriptions']
+                                if d.get('text', {}).get('sv')])
+
+
+def police(rows):
+    def stamp(row):
+        return dt.datetime.strptime(row['datetime'], '%Y-%m-%d %H:%M:%S %z')
+    for row in sorted(rows, key=stamp, reverse=True)[:20]:
+        yield dict(title=row['name'], text=row['summary'], region=row['location']['name'],
+                   time=stamp(row).isoformat(),
+                   url=link(POLIS, row['url']))
+
+
+def feeds(fetch, now):
+    result = []
+    for name, source, url, parse in [
+        ('VMA', KRIS, 'https://api.krisinformation.se/v3/vmas?allcounties=true', notices),
+        ('SMHI', SMHI, 'https://opendata-download-warnings.smhi.se/ibww/api/version/1/warning.json', warnings),
+        ('Krisnyheter', KRIS, 'https://api.krisinformation.se/v3/news?allcounties=true', notices),
+        ('Polisen', POLIS+'aktuellt/handelser/', POLIS+'api/events', police)
+    ]:
+        feed = dict(name=name, source=source, entries=[])
+        try:
+            rows = fetch(url)
+            if isinstance(rows, dict) and parse is notices:
+                rows = next(v for k,v in rows.items() if k.lower() in ('news','vmas','items','entries','data') and isinstance(v,list))
+            if not isinstance(rows, list):
+                raise ValueError('Okänt format')
+            entries = list(parse(rows))
+            if parse is warnings:
+                entries.sort(key=lambda e: {'RED':0,'ORANGE':1,'YELLOW':2}.get(e['code'],3))
+            feed['entries'] = entries
+        except Exception as exc:
+            feed['error'] = type(exc).__name__
+        feed['checked'] = now()
+        result.append(feed)
+    return result

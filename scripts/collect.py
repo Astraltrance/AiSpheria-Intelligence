@@ -53,35 +53,15 @@ def globalhazards():
 def cyber():
     u='https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json';d=js(u);rows=d['vulnerabilities'];cut=(datetime.date.today()-datetime.timedelta(days=30)).isoformat();recent=[r for r in rows if r['dateAdded']>=cut]
     return {'source':u,'metrics':{'Kända exploaterade sårbarheter':len(rows),'Tillagda senaste 30 dagar':len(recent)},'items':['CISA KEV, global teknisk riskindikator, inte svensk cyberhotnivå.']+[r['cveID']+' · '+r['vendorProject']+' '+r['product'] for r in sorted(recent,key=lambda r:r['dateAdded'],reverse=True)[:10]]}
-def security():
-    base='https://api.krisinformation.se/v3/'
-    metrics={};items=['Källa: Krisinformation.se. Ingen samlad nationell hotnivå.']
-    for label,path in [('Krisnyheter','news?allcounties=true'),('VMA','vmas?allcounties=true')]:
-        try:
-            d=js(base+path)
-            if isinstance(d,dict):
-                d=next((v for k,v in d.items() if k.lower() in ('news','vmas','items','entries','data') and isinstance(v,list)),None)
-            if not isinstance(d,list) or any(not isinstance(x,dict) for x in d):
-                raise ValueError('Okänt svarsformat')
-            metrics[label+' – antal hämtade']=len(d)
-            items.append(label+': '+str(len(d))+' poster från källan')
-            for x in d[:15]:
-                fields={k.lower():v for k,v in x.items()}
-                title=fields.get('headline') or fields.get('title') or fields.get('name')
-                if not title: title='Rubrik saknas – kontrollera originalkällan'
-                stamp=fields.get('published') or fields.get('publishedat') or fields.get('updated') or ''
-                items.append(label+': '+str(title)+(' · '+str(stamp) if stamp else ''))
-        except Exception as e:
-            items.append(label+': uppgifter saknas – '+type(e).__name__)
-    if not metrics:raise RuntimeError('Båda krisinformationsflödena misslyckades')
-    items.append('Noll poster betyder inte att Sverige saknar hot. Kontrollera alltid officiella varningar direkt.')
-    return {'source':'https://www.krisinformation.se/','items':items,'metrics':metrics,'partial_error':len(metrics)!=2}
+from sverige import feeds
 def security_extended():
     import re, html
-    try:
-        result=security()
-    except Exception:
-        result={'source':'https://www.krisinformation.se/','metrics':{},'items':['Krisinformation: hämtning misslyckades.'],'partial_error':True}
+    sources = feeds(js, now)
+    result = dict(source='https://www.krisinformation.se/', feeds=sources, items=[], metrics={},
+                  partial_error=any('error' in f for f in sources))
+    for f in sources:
+        if 'error' not in f:
+            result['metrics'][f['name']+' – antal hämtade'] = len(f['entries'])
     url='https://www.sakerhetspolisen.se/verksamheten/nct.html'
     try:
         page=get(url).decode('utf-8')
@@ -99,12 +79,6 @@ def security_extended():
     except Exception as e:
         result['partial_error']=True
         result['items'].insert(0,'Terrorhotnivå: ej verifierad vid denna körning ('+type(e).__name__+'). '+url)
-    result['items'].extend([
-        'Strategisk bakgrund – Säpos lägesbild 18 mars 2026: Sverige behöver stärka motståndskraften mot säkerhetshot. Detta är en daterad bedömning, inte en aktuell incidentvarning.',
-        'Säpos lägesbild: https://www.sakerhetspolisen.se/ovriga-sidor/nyheter/nyheter/2026-03-18-hotet-mot-sverige-ar-i-konstant-forandring.html',
-        'Militärt säkerhetsläge – officiella nyheter, ingen automatisk hotklassning: https://www.forsvarsmakten.se/aktuellt/nyheter/',
-        'Terrorhotnivån är inte en militär hotnivå eller ett mått på samtliga risker.'
-    ])
     from html.parser import HTMLParser
     from urllib.parse import urljoin, urlsplit
     class NewsLinks(HTMLParser):
@@ -132,7 +106,7 @@ def security_extended():
             seen=set()
             for href,title in parser.rows:
                 link=urljoin(source,href)
-                if urlsplit(link).hostname!=urlsplit(source).hostname or pattern not in urlsplit(link).path or len(title)<20 or link in seen or link.rstrip('/')==source.rstrip('/'):continue
+                if urlsplit(link).scheme!='https' or urlsplit(link).hostname!=urlsplit(source).hostname or pattern not in urlsplit(link).path or len(title)<20 or link in seen or urlsplit(link).path.rstrip('/')==urlsplit(source).path.rstrip('/'):continue
                 seen.add(link)
                 feed['entries'].append({'title':title[:300],'url':link})
                 if len(seen)>=8:break
@@ -162,8 +136,13 @@ def hydrology():
     return {'source':u,'metrics':{'Markfukt m³/m³':d['soil_moisture_0_to_1cm'],'Marktemperatur °C':d['soil_temperature_0cm']},'items':['Modellberäknad ytjord, inte grundvattennivå.']}
 def disasters():
     u='https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson';d=js(u)['features'];return {'source':u,'metrics':{'Jordbävningar M4,5+ senaste dygnet':len(d)},'points':[{'lon':x['geometry']['coordinates'][0],'lat':x['geometry']['coordinates'][1],'mag':x['properties']['mag'],'place':x['properties']['place']} for x in d if x.get('geometry') and x['properties']['mag'] is not None],'items':[f"M {x['properties']['mag']} – {x['properties']['place']}" for x in d[:15]]}
-old=json.loads((P/'current.json').read_text()) if (P/'current.json').exists() else {};data={}
-for key,fn in [('weather',weather),('solar',solar),('security',security_extended),('disasters',disasters),('astronomy',astronomy),('environment',environment),('energy',energy),('hydrology',hydrology),('solarwind',solarwind),('economy',economy),('climate',climate),('globalhazards',globalhazards),('cyber',cyber)]:
-    try:data[key]={**fn(),'time':now()}
-    except Exception as e:data[key]={**old.get('data',{}).get(key,{}),'error':type(e).__name__+': '+str(e)}
-record={'time':now(),'data':data};(P/'current.json').write_text(json.dumps(record,ensure_ascii=False));h=json.loads((P/'history.json').read_text()) if (P/'history.json').exists() else [];h.append({'time':record['time'],'data':{k:v for k,v in data.items() if not v.get('error')}});(P/'history.json').write_text(json.dumps(h[-9000:],ensure_ascii=False));
+if __name__ == '__main__':
+    old=json.loads((P/'current.json').read_text()) if (P/'current.json').exists() else {};data={}
+    for key,fn in [('weather',weather),('solar',solar),('security',security_extended),('disasters',disasters),('astronomy',astronomy),('environment',environment),('energy',energy),('hydrology',hydrology),('solarwind',solarwind),('economy',economy),('climate',climate),('globalhazards',globalhazards),('cyber',cyber)]:
+        try:data[key]={**fn(),'time':now()}
+        except Exception as e:data[key]={**old.get('data',{}).get(key,{}),'error':type(e).__name__+': '+str(e)}
+    record={'time':now(),'data':data};(P/'current.json').write_text(json.dumps(record,ensure_ascii=False));h=json.loads((P/'history.json').read_text()) if (P/'history.json').exists() else [];snapshot = {k:v for k,v in data.items() if not v.get('error')}
+    if 'security' in snapshot:
+        snapshot['security'] = {k:v for k,v in snapshot['security'].items() if k not in ('feeds','bulletins')}
+    h.append({'time':record['time'],'data':snapshot})
+    (P/'history.json').write_text(json.dumps(h[-9000:],ensure_ascii=False));
