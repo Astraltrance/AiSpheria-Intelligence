@@ -78,7 +78,10 @@ def security():
     return {'source':'https://www.krisinformation.se/','items':items,'metrics':metrics,'partial_error':len(metrics)!=2}
 def security_extended():
     import re, html
-    result=security()
+    try:
+        result=security()
+    except Exception:
+        result={'source':'https://www.krisinformation.se/','metrics':{},'items':['Krisinformation: hämtning misslyckades.'],'partial_error':True}
     url='https://www.sakerhetspolisen.se/verksamheten/nct.html'
     try:
         page=get(url).decode('utf-8')
@@ -102,6 +105,42 @@ def security_extended():
         'Militärt säkerhetsläge – officiella nyheter, ingen automatisk hotklassning: https://www.forsvarsmakten.se/aktuellt/nyheter/',
         'Terrorhotnivån är inte en militär hotnivå eller ett mått på samtliga risker.'
     ])
+    from html.parser import HTMLParser
+    from urllib.parse import urljoin, urlsplit
+    class NewsLinks(HTMLParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=True)
+            self.href=None; self.parts=[]; self.rows=[]
+        def handle_starttag(self,tag,attrs):
+            if tag=='a':
+                self.href=dict(attrs).get('href'); self.parts=[]
+        def handle_data(self,data):
+            if self.href: self.parts.append(data)
+        def handle_endtag(self,tag):
+            if tag=='a' and self.href:
+                self.rows.append((self.href,' '.join(' '.join(self.parts).split())))
+                self.href=None
+    result['bulletins']=[]
+    for agency,source,pattern in [
+        ('Säkerhetspolisen','https://www.sakerhetspolisen.se/','/nyheter/nyheter/'),
+        ('Försvarsmakten','https://www.forsvarsmakten.se/aktuellt/nyheter/','/aktuellt/nyheter/'),
+        ('CERT-SE','https://www.cert.se/','/202')
+    ]:
+        feed={'agency':agency,'source':source,'entries':[],'checked':now()}
+        try:
+            parser=NewsLinks();parser.feed(get(source).decode('utf-8'))
+            seen=set()
+            for href,title in parser.rows:
+                link=urljoin(source,href)
+                if urlsplit(link).hostname!=urlsplit(source).hostname or pattern not in urlsplit(link).path or len(title)<20 or link in seen or link.rstrip('/')==source.rstrip('/'):continue
+                seen.add(link)
+                feed['entries'].append({'title':title[:300],'url':link})
+                if len(seen)>=8:break
+            if not feed['entries']:raise ValueError('Inga identifierbara artikellänkar')
+        except Exception as e:
+            feed['error']=type(e).__name__
+            result['partial_error']=True
+        result['bulletins'].append(feed)
     return result
 def astronomy():
     u='https://api.open-meteo.com/v1/forecast?latitude=59.94&longitude=16.86&daily=sunrise,sunset,daylight_duration&timezone=Europe%2FStockholm&forecast_days=1';d=js(u)['daily']
