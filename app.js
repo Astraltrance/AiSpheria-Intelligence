@@ -45,6 +45,12 @@ function sverige(d, card) {
     for(let i=1;i<=5;i++) el('span',i,scale).className=i===level?'selected':''
     el('small','Källan kontrollerad '+fmt(threat.checked)+' · svensk tid',panel)
     link(panel,threat.source.includes('krisinformation.se')?'Säpo via Krisinformation.se':'Säpo · NCT',threat.source)
+    const report=threat.report
+    const known=report?.includes('/2026-01-09-fortsatt-forhojd-terrorhotniva-i-allvarligt-sakerhetslage.html')
+    const verified=threat.verifiedBy||[threat.source]
+    el('small','Nivå avläst hos '+(verified.length>1?'Säpo och Krisinformation':verified[0].includes('krisinformation.se')?'Krisinformation':'Säpo'),panel)
+    el('p',report&&!known?'Ny rapportlänk. Motiveringen behöver granskas.':'Aktuell motivering har inte kunnat verifieras. Kontrolltiden gäller nivån.',panel)
+    if(report) link(panel,'Öppna Säpos bedömning via Krisinformation',report)
     if(level===3) {
       const context=el('section','',panel)
       el('b','Vad innebär hotet i Sverige?',context)
@@ -56,15 +62,13 @@ function sverige(d, card) {
         el('p','Vid ett pågående attentat, fly om du kan, sök skydd och larma 112 när du är i säkerhet.',context)
         link(context,'Krisinformation · råd vid attentat','https://www.krisinformation.se/detta-kan-handa/terrorism/')
       }
-      if(threat.report) link(context,'Säpos underlag via Krisinformation',threat.report)
 
-      const reason=el('div','',panel)
+
+      const reason=el('details','',panel)
       reason.className='reason'
-      el('b','Varför sänktes nivån från 4 till 3?',reason)
+      el('summary','Historisk bakgrund · beslutet i maj 2025',reason)
       el('p','När Säpo sänkte nivån den 23 maj 2025 bedömde myndigheterna att våldsbejakande extremister inte längre pekade ut Sverige som ett prioriterat mål. Sverige var fortfarande ett mål bland andra, så hotet kvarstod på en förhöjd nivå.',reason)
       link(reason,'Regeringens förklaring · 23 maj 2025','https://www.regeringen.se/pressmeddelanden/2025/05/sakerhetspolisen-har-beslutat-om-sankt-terrorhotniva/')
-      el('small','Säpo bedömde även i januari 2026 att hotet var förhöjt.',reason)
-      link(reason,'Säpos bedömning · 9 januari 2026','https://www.sakerhetspolisen.se/ovriga-sidor/nyheter/nyheter/2026-01-09-fortsatt-forhojd-terrorhotniva-i-allvarligt-sakerhetslage.html')
     } else {
       link(panel,'Se underlaget hos Säpo och NCT','https://www.sakerhetspolisen.se/verksamheten/nct.html')
     }
@@ -212,6 +216,7 @@ function validateRow(row,live=false){
         }
       }
     }
+    if(d.threat?.verifiedBy) requireValid(Array.isArray(d.threat.verifiedBy)&&d.threat.verifiedBy.length>0&&d.threat.verifiedBy.every(v=>typeof v==='string'))
     if(d.threat?.level!=null) requireValid([1,2,3,4,5].includes(d.threat.level)&&timestamp(d.threat.checked)&&d.threat.source)
   }
   validateLinks(row.data)
@@ -230,7 +235,7 @@ function acceptCurrent(row,imported){
       data[id]={...previous,error:'Nyare sparade uppgifter behålls'}
     }
   }
-  archiveCurrent={time:row.time,data,imported}
+  archiveCurrent={time:row.time,data,imported,run:row.run}
   current=archiveCurrent.data
   return true
 }
@@ -238,6 +243,14 @@ let busy=false,lastAttempt=0
 const outcomes={current:'väntar',history:'väntar'}
 function showStatus(){
   const stamp=archiveCurrent?(archiveCurrent.imported?'Importerad bild ':'Insamlad ')+fmt(archiveCurrent.time):'Ingen lägesbild'
+  const runs=history.filter(h=>h.run?.event==='schedule'&&/^\d+$/.test(h.run.id)&&Object.keys(h.data).length)
+  const ids=new Set(runs.map(h=>h.run.id))
+  const last=runs.at(-1)
+  const event=archiveCurrent?.run?.event
+  const channel=({workflow_dispatch:'manuell',schedule:'schemalagd',local:'lokal'})[event]||'okänd'
+  $('runInfo').textContent='Senaste insamling · '+channel+' · '+(last?
+    'Senaste schemapost '+fmt(last.time)+' · '+ids.size+' unika körningar i sparad historik':
+    'Ingen schemakörning bekräftad i sparad historik')
   $('status').textContent=stamp+' · Senaste försök '+fmt(new Date(lastAttempt))+
     ' · Lägesbild '+outcomes.current+' · Historik '+outcomes.history
 }
@@ -316,7 +329,7 @@ $('resetPlace').onclick=()=>{place=null;localData={};try{localStorage.removeItem
 let archiveCurrent=null,places={},dbPromise;
 function db(){return dbPromise??=new Promise((resolve,reject)=>{let q=indexedDB.open('aispheria-archive',1);q.onupgradeneeded=()=>q.result.createObjectStore('archive');q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)})}
 async function storage(mode,value){let d=await db();return new Promise((resolve,reject)=>{let tx=d.transaction('archive',mode),s=tx.objectStore('archive'),q=mode==='readonly'?s.get('state'):s.put(value,'state');tx.oncomplete=()=>resolve(q.result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})}
-function mergeRows(a,b){let m=new Map();for(let h of [...a,...b]){if(!h||!Number.isFinite(Date.parse(h.time))||!h.data||typeof h.data!=='object'||Array.isArray(h.data))continue;let t=new Date(h.time).toISOString();m.set(t,{time:t,data:{...m.get(t)?.data,...h.data}})}return [...m.values()].sort((a,b)=>a.time.localeCompare(b.time))}
+function mergeRows(a,b){let m=new Map();for(let h of [...a,...b]){if(!h||!Number.isFinite(Date.parse(h.time))||!h.data||typeof h.data!=='object'||Array.isArray(h.data))continue;let t=new Date(h.time).toISOString();m.set(t,{time:t,run:h.run||m.get(t)?.run,data:{...m.get(t)?.data,...h.data}})}return [...m.values()].sort((a,b)=>a.time.localeCompare(b.time))}
 function placeKey(p){return Number(p.latitude).toFixed(4)+','+Number(p.longitude).toFixed(4)}
 function localHistory(){return place?places[placeKey(place)]||[]:[]}
 function rememberLocal(p,id,d){let key=placeKey(p),time=new Date(Math.floor(Date.parse(d.time)/3600000)*3600000).toISOString();places[key]=mergeRows(places[key]||[],[{time,data:{[id]:d}}])}
