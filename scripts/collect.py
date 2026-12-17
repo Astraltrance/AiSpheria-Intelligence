@@ -210,3 +210,5 @@ if __name__ == '__main__':
         snapshot['security'] = {k:v for k,v in snapshot['security'].items() if k not in ('feeds','bulletins')}
     h.append({'time':record['time'],'data':snapshot,'run':record['run']})
     (P/'history.json').write_text(json.dumps(h[-9000:],ensure_ascii=False));
+    from daily import archive
+    archive(P/'archive', record, h)

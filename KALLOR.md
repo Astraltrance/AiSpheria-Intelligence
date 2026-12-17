@@ -25,3 +25,7 @@ Detaljer finns i data/current.json. Från version 1.8 lagrar GitHubs historik m�
 ## Aktualitet i 1.12
 
 Webbläsaren kontrollerar åldern var 30:e sekund och när fliken blir synlig. Efter tre timmar markeras uppgifter som äldre. En synlig sida frågar efter nya filer var 15:e minut. Detta ändrar inte insamlingens timschema. Hämtningen av aktuell bild och historik är separata. Räknaren avser 13 aktiverade moduler. De fem planerade modulerna ingår inte.
+
+## 1.13.1
+
+Källkontrollen redovisar vilka av NCT och Krisinformation som lämnat en tolkbar nivå. Länken till rapporten är separat från siffran. En okänd rapportlänk kräver ny granskning även om nivån ligger kvar. Beslutet från maj 2025 visas som historik. GitHubs körnings-ID och händelsetyp följer med i varje ny arkivpost. Äldre poster saknar dessa uppgifter.

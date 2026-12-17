@@ -18,3 +18,7 @@ GitHub Actions kör scripts/collect.py enligt ett timschema. Pages publicerar we
 Under Historik visar ”Sparat på enheten” att webbläsaren har slutfört skrivningen. Webbläsaren bestämmer separat om den skyddar lagringen vid platsbrist. Du kan fortsätta med vanlig lagring. Om en skrivning misslyckas visas en varning ovanför inställningarna.
 
 Använd Spara säkerhetskopia (JSON) och förvara filen privat utanför webbläsaren. Filen innehåller lägesbild, historik och eventuell vald ort med koordinater. Importera endast betrodda kopior. En äldre kopia ersätter inte en nyare lägesbild. CSV är till för analys.
+
+## Offentligt dagsarkiv
+
+Öppna Historik och välj Offentliga dagsarkiv från GitHub. Varje JSON-fil innehåller dygnets offentliga mätserie och den sista publicerade lägesbilden för dygnet. Dygnet följer svensk tid. Arkivet startar med version 1.13.1. Dagar utan insamling saknar fil. Importera flera dagar för en längre serie. Egna orter ingår bara i lokala säkerhetskopior.

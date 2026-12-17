@@ -386,3 +386,27 @@ async function protection(request=false) {
 $('persistArchive').onclick=()=>protection(true)
 protection()
 init();
+
+$('dayArchive').ontoggle=async()=>{
+  if(!$('dayArchive').open) return
+  const files=$('dayFiles')
+  files.textContent='Hämtar arkivlistan…'
+  try{
+    const response=await fetch('data/archive/index.json',{cache:'no-store'})
+    if(!response.ok) throw Error()
+    const dates=(await response.json()).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d))
+    if(!dates.length) throw Error()
+    files.replaceChildren()
+    const label=el('label','Datum ',files)
+    const select=el('select','',label)
+    const link=el('a',' Ladda ned dagsarkiv',files)
+    for(const date of dates) el('option',date,select).value=date
+    select.onchange=()=>{
+      link.href='data/archive/'+select.value+'.json'
+      link.download='AiSpheria-'+select.value+'.json'
+    }
+    select.onchange()
+  }catch{
+    files.textContent='Arkivlistan kunde inte hämtas. Din lokala export är fortfarande tillgänglig.'
+  }
+}
