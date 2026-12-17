@@ -1,5 +1,9 @@
 # Projektplan
 
+## 1.10 – Bakgrund till nivå 3
+
+Visa skälen till sänkningen 2025 i båda vyerna. Kontrollera att texten försvinner vid nivåbyte, saknad nivå och källkonflikt.
+
 ## 1.9 – Terrorhotnivå
 
 Visa skala, källa och kontrolltid i båda vyerna. Testa bortfall och motstridiga nivåer vid ändringar.

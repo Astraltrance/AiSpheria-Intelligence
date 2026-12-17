@@ -11,3 +11,7 @@ Kontrolltid avser insamlingen. Händelsens tid och SMHI:s beräknade period visa
 | Säpo, Försvarsmakten och CERT-SE | Artikellänkar från myndigheternas webbsidor. Kontrolltid är inte publiceringstid. Sidändringar kan bryta urvalet. |
 
 Detaljer finns i data/current.json. Från version 1.8 lagrar GitHubs historik mätvärden och insamlingsstatus för lägesbilden utan att upprepa artikeltexter varje timme. Äldre poster kan ha andra fält.
+
+## Beslutet om nivå 3
+
+[Regeringens redogörelse den 23 maj 2025](https://www.regeringen.se/pressmeddelanden/2025/05/sakerhetspolisen-har-beslutat-om-sankt-terrorhotniva/) förklarar sänkningen från 4 till 3. Texten är en daterad sammanfattning. Kontrolltiden i appen gäller endast nivån. Krisinformation länkar vidare till Säpos bedömning den 9 januari 2026. Granska länkarna vid nya beslut.
