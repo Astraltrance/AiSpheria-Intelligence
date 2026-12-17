@@ -23,10 +23,22 @@ def astronomy():
 def environment():
     u='https://air-quality-api.open-meteo.com/v1/air-quality?latitude=59.94&longitude=16.86&current=pm10,pm2_5,european_aqi';d=js(u)['current']
     return {'source':u,'metrics':{'PM10 µg/m³':d['pm10'],'PM2,5 µg/m³':d['pm2_5'],'Europeiskt luftkvalitetsindex':d['european_aqi']},'items':['Modellberäknad luftkvalitet för Heby, inte lokal mätstation.']}
+def energy():
+    day=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=1))).date()
+    from zoneinfo import ZoneInfo
+    day=datetime.datetime.now(ZoneInfo('Europe/Stockholm')).date()
+    u=f'https://www.elprisetjustnu.se/api/v1/prices/{day:%Y}/{day:%m-%d}_SE3.json'
+    rows=js(u);t=datetime.datetime.now(datetime.timezone.utc)
+    active=next(x for x in rows if datetime.datetime.fromisoformat(x['time_start'])<=t<datetime.datetime.fromisoformat(x['time_end']))
+    prices=[float(x['SEK_per_kWh']) for x in rows]
+    return {'source':u,'metrics':{'Spotpris SE3 kr/kWh':float(active['SEK_per_kWh']),'Dagens lägsta kr/kWh':min(prices),'Dagens högsta kr/kWh':max(prices)},'items':['Spotpris utan moms, nätavgift eller påslag.']}
+def hydrology():
+    u='https://api.open-meteo.com/v1/forecast?latitude=59.94&longitude=16.86&current=soil_moisture_0_to_1cm,soil_temperature_0cm';d=js(u)['current']
+    return {'source':u,'metrics':{'Markfukt m³/m³':d['soil_moisture_0_to_1cm'],'Marktemperatur °C':d['soil_temperature_0cm']},'items':['Modellberäknad ytjord, inte grundvattennivå.']}
 def disasters():
-    u='https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson';d=js(u)['features'];return {'source':u,'metrics':{'Jordbävningar M4,5+ senaste dygnet':len(d)},'items':[f"M {x['properties']['mag']} – {x['properties']['place']}" for x in d[:15]]}
+    u='https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson';d=js(u)['features'];return {'source':u,'metrics':{'Jordbävningar M4,5+ senaste dygnet':len(d)},'points':[{'lon':x['geometry']['coordinates'][0],'lat':x['geometry']['coordinates'][1],'mag':x['properties']['mag'],'place':x['properties']['place']} for x in d if x.get('geometry') and x['properties']['mag'] is not None],'items':[f"M {x['properties']['mag']} – {x['properties']['place']}" for x in d[:15]]}
 old=json.loads((P/'current.json').read_text()) if (P/'current.json').exists() else {};data={}
-for key,fn in [('weather',weather),('solar',solar),('security',security),('disasters',disasters),('astronomy',astronomy),('environment',environment)]:
+for key,fn in [('weather',weather),('solar',solar),('security',security),('disasters',disasters),('astronomy',astronomy),('environment',environment),('energy',energy),('hydrology',hydrology)]:
     try:data[key]={**fn(),'time':now()}
     except Exception as e:data[key]={**old.get('data',{}).get(key,{}),'error':type(e).__name__+': '+str(e)}
 record={'time':now(),'data':data};(P/'current.json').write_text(json.dumps(record,ensure_ascii=False));h=json.loads((P/'history.json').read_text()) if (P/'history.json').exists() else [];h.append({'time':record['time'],'data':{k:v for k,v in data.items() if not v.get('error')}});(P/'history.json').write_text(json.dumps(h[-9000:],ensure_ascii=False));
