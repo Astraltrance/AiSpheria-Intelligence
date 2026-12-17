@@ -38,6 +38,17 @@ function sverige(d, card) {
     for(let i=1;i<=5;i++) el('span',i,scale).className=i===level?'selected':''
     el('small','Källan kontrollerad '+fmt(threat.checked)+' · svensk tid',panel)
     link(panel,threat.source.includes('krisinformation.se')?'Säpo via Krisinformation.se':'Säpo · NCT',threat.source)
+    if(level===3) {
+      const reason=el('div','',panel)
+      reason.className='reason'
+      el('b','Varför sänktes nivån från 4 till 3?',reason)
+      el('p','När Säpo sänkte nivån den 23 maj 2025 bedömde myndigheterna att våldsbejakande extremister inte längre pekade ut Sverige som ett prioriterat mål. Sverige var fortfarande ett mål bland andra, så hotet kvarstod på en förhöjd nivå.',reason)
+      link(reason,'Regeringens förklaring · 23 maj 2025','https://www.regeringen.se/pressmeddelanden/2025/05/sakerhetspolisen-har-beslutat-om-sankt-terrorhotniva/')
+      el('small','Säpo bedömde även i januari 2026 att hotet var förhöjt.',reason)
+      link(reason,'Säpos bedömning · 9 januari 2026','https://www.sakerhetspolisen.se/ovriga-sidor/nyheter/nyheter/2026-01-09-fortsatt-forhojd-terrorhotniva-i-allvarligt-sakerhetslage.html')
+    } else {
+      link(panel,'Se underlaget hos Säpo och NCT','https://www.sakerhetspolisen.se/verksamheten/nct.html')
+    }
   } else {
     el('p',threat.status==='conflict'?'Motstridiga uppgifter om nivån.':'Aktuell nivå kunde inte verifieras.',panel)
     link(panel,'Kontrollera hos Krisinformation.se','https://www.krisinformation.se/detta-kan-handa/terrorism/')
