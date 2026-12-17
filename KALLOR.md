@@ -29,3 +29,7 @@ Webbläsaren kontrollerar åldern var 30:e sekund och när fliken blir synlig. E
 ## 1.13.1
 
 Källkontrollen redovisar vilka av NCT och Krisinformation som lämnat en tolkbar nivå. Länken till rapporten är separat från siffran. En okänd rapportlänk kräver ny granskning även om nivån ligger kvar. Beslutet från maj 2025 visas som historik. GitHubs körnings-ID och händelsetyp följer med i varje ny arkivpost. Äldre poster saknar dessa uppgifter.
+
+## 1.13.2 – Underlag för beslutet i januari
+
+Sammanfattningen bygger på den återgivna [Säpo-artikeln från 9 januari 2026](https://www.sakerhetspolisen.se/ovriga-sidor/nyheter/nyheter/2026-01-09-fortsatt-forhojd-terrorhotniva-i-allvarligt-sakerhetslage.html) och utdraget från NCT:s årsbedömning. Artikeltexten har granskats manuellt utifrån tillhandahållet material. Automatiken kontrollerar nivån och rapportlänken. Ändringar av innehållet på samma adress kräver ny manuell granskning.

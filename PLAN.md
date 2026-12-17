@@ -1,5 +1,9 @@
 # Projektplan
 
+## 1.13.2 – Säpos motivering
+
+Visa januariunderlaget vid nivå 3 och exakt matchande rapportlänk. Vid annan nivå eller ny rapport krävs ny granskning. Schemakontrollen kvarstår före P2.
+
 ## 1.13.1 – Spårbar insamling och dagsarkiv
 
 Kontrollera att GitHub Actions visar två lyckade schedule-körningar med olika ID och att båda finns i den publicerade historiken. Manuella körningar testar flödet separat. Dagsarkiv lagras i GitHub och återläses med Importera JSON. Privat historik sparas på enheten. Inga Google Cloud-tjänster används.
