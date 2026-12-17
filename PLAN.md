@@ -1,5 +1,9 @@
 # Projektplan
 
+## 1.15 – Stabilitet
+
+Kör python scripts/check_115.py från projektroten med Playwright och Chromium. Testa ändrat VMA, oförändrat stängt VMA, två samtidiga flikar, partiell import, tangentbordsval och offlineväxling mellan integritetspolicy och app. Kör även scripts/check_p0.py.
+
 ## 1.14 – P2 · mobilmeny och fem nya områden
 
 Grupperad väljare med 18 områden. Testa alla alternativ vid 320, 360 och 1440 px, externa länkar, arkivimport och saknade källor. P1-kontroll av schemakörningar följs upp separat.

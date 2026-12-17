@@ -45,3 +45,9 @@ Sammanfattningen bygger på den återgivna [Säpo-artikeln från 9 januari 2026]
 | Satelliter | [Where the ISS at?](https://api.wheretheiss.at/v1/satellites/25544) ger en tidsstämplad position. Positioner äldre än en timme vid insamlingen utesluts. [CelesTrak](https://celestrak.org/NORAD/elements/gp.php?GROUP=stations&FORMAT=json) ger omlopp per dygn för Tianhe. Omloppstiden är 1440 minuter delat med det värdet. |
 
 För de tre artikelflödena visas upp till åtta rubriker. Trettiodagarstalet räknar bara daterade poster som finns kvar i respektive flöde. Kontrollera alltid artikelns datum. Historiken sparar mätvärden och dagsarkivet innehåller även den senaste lägesbilden.
+
+## 1.15 – Visning och sparade uppgifter
+
+Nya eller ändrade VMA öppnas när lägesbilden uppdateras. Oförändrade meddelanden behåller panelens öppna eller stängda läge. Webbsidan har ingen pushavisering. Följ Sveriges Radio P4 för VMA.
+
+Om en nyare lägesbild saknar en tidigare sparad modul behålls modulens ursprungliga hämtningstid och en varning visas. Det gäller både nätverkssvar och import. Lokal historik från olika flikar sammanfogas per ort, tid och modul i samma IndexedDB-transaktion.

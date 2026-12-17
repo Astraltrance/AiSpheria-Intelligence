@@ -109,6 +109,7 @@ function sverige(d, card) {
   for(const f of sources) {
     const box=el('details','',card)
     const rows=f.entries||[]
+    if(f.name==='VMA') box.dataset.stateKey='vma:'+JSON.stringify(rows)
     const old=stale||!fresh(f.checked)
     const label={SMHI:'SMHI · varningar och meddelanden',Polisen:'Polisen · senaste urvalet',VMA:'Viktigt meddelande till allmänheten'}[f.name]||f.name
     const status=f.error?'Hämtfel':old?'Äldre uppgifter':!rows.length?'Inga poster':f.name==='SMHI'?
@@ -122,6 +123,7 @@ function sverige(d, card) {
     if(f.name==='Polisen') el('p','Preliminära notiser i urval. Antalet visar inte brottsutvecklingen.',box)
     for(const row of rows) {
       const entry=el('details','',box)
+      if(f.name==='VMA') entry.dataset.stateKey='notice:'+JSON.stringify(row)
       entry.open=f.name==='VMA'
       const head=el('summary',[row.level,row.region,row.title].filter(Boolean).join(' · '),entry)
       if(row.time) el('small',fmt(row.time),head)
@@ -191,7 +193,7 @@ function navigation(){
       section.label=name
       for(const id of ids) el('option',modules[id],section).value=id
     }
-    menu.onchange=()=>navigate(menu.value)
+    menu.onchange=()=>{active=menu.value;render()}
   }
   $('topicMenu').value=active
   for(const button of nav.querySelectorAll('button')){
@@ -249,7 +251,7 @@ function ageKey(){
 function redraw(){
   const nav=$('nav').scrollLeft
   const boxes=()=>Array.from($('cards').querySelectorAll('details'))
-  const key=box=>box.querySelector('summary')?.firstChild?.textContent
+  const key=box=>box.dataset.stateKey||box.querySelector('summary')?.firstChild?.textContent
   const opened=new Map(boxes().map(box=>[key(box),box.open]))
   render()
   lastAge=ageKey()
@@ -302,17 +304,25 @@ function validateRows(rows){
   requireValid(Array.isArray(rows))
   for(const row of rows) validateRow(row)
 }
+function mergeCurrent(saved,next){
+  if(!saved) return next
+  if(!next) return saved
+  const difference=Date.parse(next.time)-Date.parse(saved.time)
+  if(difference<0 || (difference===0 && next.imported&&!saved.imported)) return saved
+  const data={...next.data}
+  for(const [id,previous] of Object.entries(saved.data)){
+    const incoming=data[id]
+    if(!incoming || (timestamp(previous.time)&&(!timestamp(incoming.time)||Date.parse(previous.time)>Date.parse(incoming.time)))){
+      data[id]={...previous,error:'Uppdatering saknas · visar tidigare sparade uppgifter'}
+    }
+  }
+  return {...next,data}
+}
 function acceptCurrent(row,imported){
   validateRow(row,true)
   if(archiveCurrent && (Date.parse(row.time)<Date.parse(archiveCurrent.time) ||
       imported&&Date.parse(row.time)===Date.parse(archiveCurrent.time))) return false
-  const data={...row.data}
-  for(const [id,previous] of Object.entries(current)){
-    if(data[id] && Date.parse(previous.time)>Date.parse(data[id].time)){
-      data[id]={...previous,error:'Nyare sparade uppgifter behålls'}
-    }
-  }
-  archiveCurrent={time:row.time,data,imported,run:row.run}
+  archiveCurrent=mergeCurrent(archiveCurrent,{time:row.time,data:row.data,imported,run:row.run})
   current=archiveCurrent.data
   return true
 }
@@ -405,8 +415,53 @@ $('resetPlace').onclick=()=>{place=null;localData={};try{localStorage.removeItem
 
 let archiveCurrent=null,places={},dbPromise;
 function db(){return dbPromise??=new Promise((resolve,reject)=>{let q=indexedDB.open('aispheria-archive',1);q.onupgradeneeded=()=>q.result.createObjectStore('archive');q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)})}
-async function storage(mode,value){let d=await db();return new Promise((resolve,reject)=>{let tx=d.transaction('archive',mode),s=tx.objectStore('archive'),q=mode==='readonly'?s.get('state'):s.put(value,'state');tx.oncomplete=()=>resolve(q.result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})}
-function mergeRows(a,b){let m=new Map();for(let h of [...a,...b]){if(!h||!Number.isFinite(Date.parse(h.time))||!h.data||typeof h.data!=='object'||Array.isArray(h.data))continue;let t=new Date(h.time).toISOString();m.set(t,{time:t,run:h.run||m.get(t)?.run,data:{...m.get(t)?.data,...h.data}})}return [...m.values()].sort((a,b)=>a.time.localeCompare(b.time))}
+async function storage(mode,value){
+  const database=await db()
+  return new Promise((resolve,reject)=>{
+    const tx=database.transaction('archive',mode)
+    const store=tx.objectStore('archive')
+    const request=store.get('state')
+    let result, failure
+    request.onsuccess=()=>{
+      result=request.result
+      if(mode==='readonly') return
+      try{
+        // Samma transaktion låser arkivet från läsning till avslutad skrivning.
+        result=combineArchives(result,value)
+        store.put(result,'state')
+      }catch(error){
+        failure=error
+        tx.abort()
+      }
+    }
+    tx.oncomplete=()=>resolve(result)
+    tx.onabort=()=>reject(failure||tx.error||new Error('Avbruten skrivning'))
+  })
+}
+function mergeRows(a,b){
+  const rows=new Map()
+  for(const row of [...a,...b]){
+    if(!row||!timestamp(row.time)||!object(row.data)) continue
+    const time=new Date(row.time).toISOString()
+    const previous=rows.get(time)
+    const data={...previous?.data}
+    for(const [id,d] of Object.entries(row.data)){
+      if(Date.parse(data[id]?.time)>Date.parse(d.time)) continue
+      data[id]=d
+    }
+    rows.set(time,{time,run:row.run||previous?.run,data})
+  }
+  return [...rows.values()].sort((x,y)=>x.time.localeCompare(y.time))
+}
+function combineArchives(saved,next){
+  if(!saved) return next
+  const merged={...next,places:{...next.places},history:mergeRows(saved.history||[],next.history)}
+  for(const [key,rows] of Object.entries(saved.places||{})){
+    merged.places[key]=mergeRows(rows,next.places[key]||[])
+  }
+  merged.current=mergeCurrent(saved.current,next.current)
+  return merged
+}
 function placeKey(p){return Number(p.latitude).toFixed(4)+','+Number(p.longitude).toFixed(4)}
 function localHistory(){return place?places[placeKey(place)]||[]:[]}
 function rememberLocal(p,id,d){let key=placeKey(p),time=new Date(Math.floor(Date.parse(d.time)/3600000)*3600000).toISOString();places[key]=mergeRows(places[key]||[],[{time,data:{[id]:d}}])}
@@ -415,7 +470,21 @@ function report(s){
   $('storageStatus').textContent=s
   $('storageWarning').textContent=/^(Kunde inte spara|Lokal lagring ej)/.test(s)?s:''
 }
-async function saveArchive(){try{let state=snapshot();await storage('readwrite',state);report('Sparat på enheten · '+history.length+' arkivposter · '+Object.values(places).reduce((n,a)=>n+a.length,0)+' lokala timposter · '+(new Blob([JSON.stringify(state)]).size/1024).toFixed(1)+' KiB')}catch(e){report('Kunde inte spara på enheten. Exportera JSON nu. '+e.message)}}
+async function saveArchive(){
+  try{
+    const state=await storage('readwrite',snapshot())
+    history=mergeRows(state.history,history)
+    for(const [key,rows] of Object.entries(state.places)) places[key]=mergeRows(rows,places[key]||[])
+    archiveCurrent=mergeCurrent(state.current,archiveCurrent)
+    current=archiveCurrent?.data||{}
+    const count=Object.values(state.places).reduce((n,a)=>n+a.length,0)
+    report('Sparat på enheten · '+state.history.length+' arkivposter · '+count+' lokala timposter · '+(new Blob([JSON.stringify(state)]).size/1024).toFixed(1)+' KiB')
+    return true
+  }catch(e){
+    report('Kunde inte spara på enheten. Exportera JSON nu. '+e.message)
+    return false
+  }
+}
 async function restoreArchive(){try{let s=await storage('readonly');if(!s) report('Ingen lokal kopia ännu.');if(s){history=mergeRows([],s.history||[]);places=s.places||{};archiveCurrent=s.current||null;current=archiveCurrent?.data||{};if(place)localData=Object.fromEntries(localHistory().flatMap(h=>Object.entries(h.data)));report('Sparad historik laddad')}}catch(e){report('Lokal lagring ej tillgänglig: '+e.message)}}
 function download(name,content,type){let url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000)}
 $('exportJson').onclick=()=>download('aispheria-historik.json',JSON.stringify(snapshot()),'application/json');
@@ -442,8 +511,11 @@ $('importJson').onchange=async e=>{
     if(restored) outcomes.current='från säkerhetskopia'
     showStatus()
     redraw()
-    await saveArchive()
-    $('importStatus').textContent=restored?'Lägesbild och historik inlästa.':'Historik inläst. Ingen nyare lägesbild i filen.'
+    const saved=await saveArchive()
+    const missing=restored?Object.keys(current).filter(id=>!s.current.data[id]):[]
+    if(!saved) $('importStatus').textContent='Inläst i minnet. Kunde inte spara importen på enheten.'
+    else if(missing.length) $('importStatus').textContent='Ofullständig kopia. Tidigare uppgifter behölls för '+missing.length+' moduler.'
+    else $('importStatus').textContent=restored?'Lägesbild och historik inlästa.':'Historik inläst. Ingen nyare lägesbild i filen.'
   }catch(err){$('importStatus').textContent='Import misslyckades. Kontrollera filen.'}
   finally{e.target.value=''}
 }
