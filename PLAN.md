@@ -1,5 +1,9 @@
 # Projektplan
 
+## 1.13.1 – Spårbar insamling och dagsarkiv
+
+Kontrollera att GitHub Actions visar två lyckade schedule-körningar med olika ID och att båda finns i den publicerade historiken. Manuella körningar testar flödet separat. Dagsarkiv lagras i GitHub och återläses med Importera JSON. Privat historik sparas på enheten. Inga Google Cloud-tjänster används.
+
 ## 1.12 – P0 för lagring och aktualitet
 
 Lägesbild och historik sparas oberoende. Import i tom profil ska återställa lägesbild, historik och lokala orter. Kör python scripts/check_p0.py med Playwright och Chromium från projektroten. Testa också nekad persistens, faktiskt skrivfel, äldre kopia, nätavbrott och öppna detaljpaneler. Historiska granskningsrapporter avser 1.11.
@@ -25,4 +29,4 @@ Infört separata källstatusar, regionala varningar med råd, Polisens notiser, 
 1. Följ upp källstatus efter nästa schemalagda insamling.
 2. Lägg till länsfilter. Rikstäckande VMA ska alltid visas och okänd geografi får inte döljas.
 3. Visa vad som ändrats sedan föregående insamling. Använd stabila käll-ID och testa att avbrott inte tolkas som avslutade varningar.
-4. Verifiera privat Drive-arkivering och återläsning med ett separat testarkiv innan drift. Inga autentiseringsuppgifter får finnas i klienten.
+4. Kontrollera återläsning av lokala kopior och offentliga dagsarkiv vid versionsbyte.
