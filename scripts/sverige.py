@@ -109,4 +109,11 @@ def assessment(fetch, now):
             checks.append(check)
     if len({c['level'] for c in checks}) > 1:
         return {'status':'conflict'}
-    return checks[0] if checks else {'status':'missing'}
+    if not checks:
+        return {'status':'missing'}
+    result = checks[0].copy()
+    result['verifiedBy'] = sorted({c['source'] for c in checks})
+    for check in checks:
+        if 'report' in check:
+            result['report'] = check['report']
+    return result
