@@ -43,14 +43,33 @@ function sverige(d, card) {
     const scale=el('div','',panel)
     scale.setAttribute('aria-hidden','true')
     for(let i=1;i<=5;i++) el('span',i,scale).className=i===level?'selected':''
-    el('small','Källan kontrollerad '+fmt(threat.checked)+' · svensk tid',panel)
+    el('small','Nivån kontrollerad '+fmt(threat.checked)+' · svensk tid',panel)
     link(panel,threat.source.includes('krisinformation.se')?'Säpo via Krisinformation.se':'Säpo · NCT',threat.source)
     const report=threat.report
-    const known=report?.includes('/2026-01-09-fortsatt-forhojd-terrorhotniva-i-allvarligt-sakerhetslage.html')
-    const verified=threat.verifiedBy||[threat.source]
-    el('small','Nivå avläst hos '+(verified.length>1?'Säpo och Krisinformation':verified[0].includes('krisinformation.se')?'Krisinformation':'Säpo'),panel)
-    el('p',report&&!known?'Ny rapportlänk. Motiveringen behöver granskas.':'Aktuell motivering har inte kunnat verifieras. Kontrolltiden gäller nivån.',panel)
-    if(report) link(panel,'Öppna Säpos bedömning via Krisinformation',report)
+    const january='https://www.sakerhetspolisen.se/ovriga-sidor/nyheter/nyheter/2026-01-09-fortsatt-forhojd-terrorhotniva-i-allvarligt-sakerhetslage.html'
+    if(level===3 && report===january){
+      const assessment=el('section','',panel)
+      assessment.className='assessment'
+      el('b','Varför behöll Säpo nivå 3?',assessment)
+      el('small','Säkerhetspolisens beslut · publicerat 9 januari 2026',assessment)
+      el('p','Säpo bedömde att det främsta attentatshotet kom från ensamagerande eller små grupper inom våldsbejakande islamism och våldsbejakande högerextremism. Krig, konflikter och propaganda kan snabbt påverka hotet i Sverige.',assessment)
+      if(!overview){
+        el('p','Säkerhetspolischefen vägde samman NCT:s årsbedömning för 2026 och Säpos löpande bedömningar av attentatshotet. En verklig eller upplevd händelse kan utlösa en avsikt att begå ett attentat.',assessment)
+        const extra=el('details','',assessment)
+        el('summary','Radikalisering och nätmiljöer',extra)
+        el('p','Säpo beskrev hur våldsbejakande islamistiska miljöer i Sverige främst ägnade sig åt radikalisering, rekrytering och finansiering. Inom våldsbejakande högerextremism växte framför allt löst organiserade nätverk på internet.',extra)
+        el('p','För vissa individer kan våldet i sig bli viktigare än ideologin. Säpo såg också att personer rörde sig mellan olika våldsbejakande miljöer.',extra)
+        const broader=el('details','',assessment)
+        el('summary','Sveriges bredare säkerhetsläge',broader)
+        el('p','I samma rapport pekade Säpo ut Ryssland som det största hotet mot Sveriges säkerhet och beskrev underrättelseverksamhet, påverkan, teknikanskaffning och risk för sabotage mot stödet till Ukraina. Säpo betonade att man behöver utreda incidenter innan man drar slutsatser om vem som ligger bakom.',broader)
+        el('small','Den femgradiga skalan gäller enbart terrorhotet.',broader)
+      }
+      link(assessment,'Läs Säpos beslut den 9 januari',january)
+      el('small','Sammanfattningen gäller januaribeslutet. Kontrolltiden ovan gäller bara nivån.',assessment)
+    }else{
+      el('p','Motiveringen för den här nivån och rapporten behöver granskas.',panel)
+      if(report) link(panel,'Öppna Säpos bedömning via Krisinformation',report)
+    }
     if(level===3) {
       const context=el('section','',panel)
       el('b','Vad innebär hotet i Sverige?',context)
