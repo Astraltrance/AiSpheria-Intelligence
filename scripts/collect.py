@@ -16,9 +16,20 @@ def solar():
     if not 0<=value<=9:raise ValueError('Ogiltigt Kp-index')
     return {'source':u,'metrics':{'Kp-index':value},'items':['Observation UTC: '+str(stamp)]}
 def solarwind():
-    u='https://services.swpc.noaa.gov/products/solar-wind/plasma-7-day.json';rows=js(u);header=rows[0]
-    row=next(r for r in reversed(rows[1:]) if all(r[header.index(k)] is not None for k in ('density','speed','temperature')))
-    return {'source':u,'metrics':{'Solvind km/s':float(row[header.index('speed')]),'Protondensitet cm⁻³':float(row[header.index('density')]),'Temperatur K':float(row[header.index('temperature')])},'items':['Observation UTC: '+str(row[0])]}
+    errors=[]
+    for u in ['https://services.swpc.noaa.gov/json/rtsw/rtsw_plasma_1m.json','https://services.swpc.noaa.gov/products/solar-wind/plasma-7-day.json','https://services.swpc.noaa.gov/products/solar-wind/plasma-2-hour.json']:
+        try:
+            rows=js(u)
+            if isinstance(rows[0],list): rows=[dict(zip(rows[0],r)) for r in rows[1:]]
+            for row in reversed(rows):
+                try:
+                    speed=float(row['speed']);density=float(row['density']);temp=float(row['temperature'])
+                    if not (0<speed<5000 and 0<=density<10000 and 0<temp<1e9):continue
+                    return {'source':u,'metrics':{'Solvind km/s':speed,'Protondensitet cm⁻³':density,'Temperatur K':temp},'items':['Observation UTC: '+str(row.get('time_tag','Okänd'))]}
+                except (KeyError,ValueError,TypeError):continue
+            raise ValueError('Inga giltiga observationer')
+        except Exception as e:errors.append(str(e))
+    raise RuntimeError('Alla solvindskällor misslyckades: '+'; '.join(errors))
 def economy():
     u='https://api.frankfurter.dev/v1/latest?base=EUR&symbols=SEK,USD,GBP';d=js(u);r=d['rates']
     return {'source':u,'metrics':{'EUR/SEK':r['SEK'],'USD/SEK':r['SEK']/r['USD'],'GBP/SEK':r['SEK']/r['GBP']},'items':['Referenskurser, inte realtid. Kursdatum: '+d['date']]}
