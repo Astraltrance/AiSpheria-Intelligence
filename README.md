@@ -13,6 +13,10 @@ GitHub Actions kör scripts/collect.py enligt ett timschema. Pages publicerar we
 - [Sveriges lägesbild och källornas begränsningar](KALLOR.md)
 - [Leveranser och prioriteringar](PLAN.md)
 
+## Planerad design 2.0 – Global Observatory
+
+En fullständig ombyggnad av presentationslagret planeras: responsiv sidonavigation, modulunika vyer, riktiga geografiska kartor, interaktiva diagram, dedikerad svensk lägescentral och valbara teman. Krav och acceptanskriterier finns i [PLAN.md](PLAN.md#20--obligatorisk-ombyggnad-av-design-och-användarupplevelse-planerad). Detta är framtida arbete, inte funktioner som redan är publicerade. Befintlig insamling och lokal historik ska bevaras.
+
 ## Lokal säkerhetskopia
 
 Under Historik visar ”Sparat på enheten” att webbläsaren har slutfört skrivningen. Webbläsaren bestämmer separat om den skyddar lagringen vid platsbrist. Du kan fortsätta med vanlig lagring. Om en skrivning misslyckas visas en varning ovanför inställningarna.
