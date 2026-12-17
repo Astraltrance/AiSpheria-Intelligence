@@ -74,3 +74,32 @@ def feeds(fetch, now):
         feed['checked'] = now()
         result.append(feed)
     return result
+
+NCT = 'https://www.sakerhetspolisen.se/verksamheten/nct.html'
+TERROR = KRIS + 'detta-kan-handa/terrorism/'
+METRIC = 'Säpos officiella terrorhotnivå (1–5)'
+
+
+def assessment(fetch, now):
+    patterns = {
+        NCT: r'Terrorhotnivån ligger på ett ([\w ]+?) hot, en (\w+) på den femgradiga skalan',
+        TERROR: r'Säkerhetspolisen bedömer att terrorhotnivån i Sverige är ([\w ]+?), vilket motsvarar nivå (\w+) på den femgradiga terrorhotskalan'
+    }
+    words = {'lågt':1,'låg':1,'begränsat':2,'begränsad':2,'förhöjt':3,'förhöjd':3,
+             'högt':4,'hög':4,'mycket högt':5,'mycket hög':5}
+    numbers = {word:i for seq in ('etta tvåa trea fyra femma','ett två tre fyra fem','1 2 3 4 5')
+               for i,word in enumerate(seq.split(),1)}
+    checks = []
+    for url, pattern in patterns.items():
+        try:
+            text = clean(fetch(url).decode('utf-8')).replace('\u00ad','').lower()
+        except (OSError, UnicodeError):
+            continue
+        for label, number in re.findall(pattern.lower(), re.sub(r'\s+,', ',', text)):
+            level = numbers.get(number)
+            if not level or level != words.get(label):
+                return {'status':'conflict'}
+            checks.append(dict(level=level, source=url, checked=now()))
+    if len({c['level'] for c in checks}) > 1:
+        return {'status':'conflict'}
+    return checks[0] if checks else {'status':'missing'}

@@ -23,6 +23,26 @@ function sverige(d, card) {
   const sources=d?.feeds||[]
   const overview=active==='all'
   const stale=!fresh(d?.time)||d?.error
+  const threat=d?.threat||{}
+  const level=threat.level
+  const panel=el('section','',card)
+  panel.className='threat'
+  el('b','Terrorhotnivå i Sverige',panel)
+  if(Number.isInteger(level)&&level>=1&&level<=5&&threat.checked) {
+    const old=stale||!fresh(threat.checked)
+    if(old) el('p','Tidigare bedömning · aktuell nivå ej verifierad',panel).className='error'
+    const labels=['','Lågt','Begränsat','Förhöjt','Högt','Mycket högt']
+    el('strong',level+'/5 · '+labels[level]+' hot',panel)
+    const scale=el('div','',panel)
+    scale.setAttribute('aria-hidden','true')
+    for(let i=1;i<=5;i++) el('span',i,scale).className=i===level?'selected':''
+    el('small','Källan kontrollerad '+fmt(threat.checked)+' · svensk tid',panel)
+    link(panel,threat.source.includes('krisinformation.se')?'Säpo via Krisinformation.se':'Säpo · NCT',threat.source)
+  } else {
+    el('p',threat.status==='conflict'?'Motstridiga uppgifter om nivån.':'Aktuell nivå kunde inte verifieras.',panel)
+    link(panel,'Kontrollera hos Krisinformation.se','https://www.krisinformation.se/detta-kan-handa/terrorism/')
+  }
+  el('small','Skalan gäller terrorism. Den beskriver inte det militära läget.',panel)
   if(stale||d.partial_error) el('p',stale?'Aktuella uppgifter saknas. Kontrollera originalkällorna.':'Vissa källor kunde inte verifieras.',card).className='error'
   el('small','Senast insamlat '+fmt(d?.time)+' · Svensk tid',card)
   el('p','Uppdateras normalt varje timme. Vid akut fara, ring 112. Följ Sveriges Radio P4 för VMA.',card)
@@ -64,12 +84,6 @@ function sverige(d, card) {
     button.onclick=()=>{active='security';render();$('cards').scrollIntoView()}
     return
   }
-  el('h3','Terrorhot mot Sverige',card)
-  const level=d?.metrics?.['Säpos officiella terrorhotnivå (1–5)']
-  el('p',!stale&&Number.isInteger(level)&&level>=1&&level<=5?
-    level+'/5 · '+['','Lågt','Begränsat','Förhöjt','Högt','Mycket högt'][level]+' hot':'Nivån har inte kunnat verifieras med färska uppgifter.',card)
-  el('small','Bedömningen gäller terrorism. Den säger inget om militär beredskap.',card)
-  link(card,'Säkerhetspolisen · NCT','https://www.sakerhetspolisen.se/verksamheten/nct.html')
   el('h3','Myndigheternas nyheter',card)
   for(const f of d?.bulletins||[]) {
     const box=el('details','',card)
