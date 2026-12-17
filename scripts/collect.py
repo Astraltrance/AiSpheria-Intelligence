@@ -7,13 +7,26 @@ def now():return datetime.datetime.now(datetime.timezone.utc).isoformat()
 def weather():
     u='https://api.open-meteo.com/v1/forecast?latitude=59.94&longitude=16.86&current=temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m,precipitation&timezone=Europe%2FStockholm';d=js(u)['current'];return {'source':u,'metrics':{k:d[v] for k,v in [('Temperatur °C','temperature_2m'),('Luftfuktighet %','relative_humidity_2m'),('Lufttryck hPa','surface_pressure'),('Vind km/h','wind_speed_10m'),('Nederbörd mm','precipitation')]}}
 def solar():
-    u='https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json';d=js(u);return {'source':u,'metrics':{'Kp-index':float(d[-1][1])},'items':['Observation: '+d[-1][0]]}
+    u='https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json';d=js(u)
+    if isinstance(d[-1],dict):
+        row=d[-1];kp=row.get('Kp',row.get('kp_index',row.get('kp')));stamp=row.get('time_tag','')
+    else:
+        row=d[-1];kp=row[1];stamp=row[0]
+    value=float(kp)
+    if not 0<=value<=9:raise ValueError('Ogiltigt Kp-index')
+    return {'source':u,'metrics':{'Kp-index':value},'items':['Observation UTC: '+str(stamp)]}
 def security():
     u='https://api.krisinformation.se/v3/news';d=js(u);items=d if isinstance(d,list) else d['news'];return {'source':'https://www.krisinformation.se/','items':['Officiella krismeddelanden, inte en samlad hotnivå.']+[str(x.get('Headline') or x.get('headline') or x.get('Title') or x.get('title') or 'Meddelande – se källan') for x in items[:15]],'metrics':{'Antal hämtade meddelanden':len(items)}}
+def astronomy():
+    u='https://api.open-meteo.com/v1/forecast?latitude=59.94&longitude=16.86&daily=sunrise,sunset,daylight_duration&timezone=Europe%2FStockholm&forecast_days=1';d=js(u)['daily']
+    return {'source':u,'metrics':{'Dagsljus timmar':round(d['daylight_duration'][0]/3600,2)},'items':['Soluppgång: '+d['sunrise'][0].split('T')[-1],'Solnedgång: '+d['sunset'][0].split('T')[-1]]}
+def environment():
+    u='https://air-quality-api.open-meteo.com/v1/air-quality?latitude=59.94&longitude=16.86&current=pm10,pm2_5,european_aqi';d=js(u)['current']
+    return {'source':u,'metrics':{'PM10 µg/m³':d['pm10'],'PM2,5 µg/m³':d['pm2_5'],'Europeiskt luftkvalitetsindex':d['european_aqi']},'items':['Modellberäknad luftkvalitet för Heby, inte lokal mätstation.']}
 def disasters():
     u='https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson';d=js(u)['features'];return {'source':u,'metrics':{'Jordbävningar M4,5+ senaste dygnet':len(d)},'items':[f"M {x['properties']['mag']} – {x['properties']['place']}" for x in d[:15]]}
 old=json.loads((P/'current.json').read_text()) if (P/'current.json').exists() else {};data={}
-for key,fn in [('weather',weather),('solar',solar),('security',security),('disasters',disasters)]:
+for key,fn in [('weather',weather),('solar',solar),('security',security),('disasters',disasters),('astronomy',astronomy),('environment',environment)]:
     try:data[key]={**fn(),'time':now()}
-    except Exception as e:data[key]={**old.get('data',{}).get(key,{}),'error':str(e)}
+    except Exception as e:data[key]={**old.get('data',{}).get(key,{}),'error':type(e).__name__+': '+str(e)}
 record={'time':now(),'data':data};(P/'current.json').write_text(json.dumps(record,ensure_ascii=False));h=json.loads((P/'history.json').read_text()) if (P/'history.json').exists() else [];h.append({'time':record['time'],'data':{k:v for k,v in data.items() if not v.get('error')}});(P/'history.json').write_text(json.dumps(h[-9000:],ensure_ascii=False));
