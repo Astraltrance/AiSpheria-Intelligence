@@ -12,7 +12,7 @@ const modules={weather:'Väder',solar:'Rymdväder',solarwind:'Solvind',security:
 }
 function sverige(d, card) {
   const age = stamp => Date.now()-Date.parse(stamp)
-  const fresh = stamp => age(stamp)>=-60000 && age(stamp)<10800000
+
   function link(parent, text, url) {
     if (!/^https:\/\//i.test(url)) return
     const a=el('a',text,parent)
@@ -36,6 +36,7 @@ function sverige(d, card) {
   el('b','Terrorhotnivå i Sverige',panel)
   if(Number.isInteger(level)&&level>=1&&level<=5&&threat.checked) {
     const old=stale||!fresh(threat.checked)
+    if(archiveCurrent?.imported) el('small','Importerad kopia · inte kontrollerad online',panel)
     if(old) el('p','Tidigare bedömning · aktuell nivå ej verifierad',panel).className='error'
     const labels=['','Lågt','Begränsat','Förhöjt','Högt','Mycket högt']
     el('strong',level+'/5 · '+labels[level]+' hot',panel)
@@ -138,11 +139,160 @@ function sverige(d, card) {
   if(!sources.length) for(const item of d?.items||[]) el('p',item,card)
 }
 
-function render(){ $('cards').replaceChildren();$('nav').replaceChildren();for(const [id,name] of [['all','Översikt'],...Object.entries(modules)]){let b=el('button',name,$('nav'));b.className=id===active?'active':'';b.onclick=()=>{active=id;render()}}$('note').textContent=Object.values(current).filter(d=>!d.error&&!d.partial_error).length+' kompletta · '+Object.values(current).filter(d=>!d.error&&d.partial_error).length+' delvis · '+Object.values(current).filter(d=>d.error).length+' med fel';for(const [id,name] of Object.entries(modules)){if(active!=='all'&&active!==id)continue;let a=el('article','',$('cards'));el('h2',name+(localIds.includes(id)?' · '+(place?.name||'Heby (arkiv)'):''),a);let d=place&&localIds.includes(id)?localData[id]:current[id];if(id==='security'){sverige(d,a);continue}if(!d){el('p',place&&localIds.includes(id)?'Lokala data inväntas.':'Datakälla ännu inte aktiverad.',a);continue}let status=el('small',d.error?'Fel · '+d.error:'Hämtad: '+fmt(d.time),a);status.className=d.error?'error':'ok';if(!d.error&&Date.now()-Date.parse(d.time)>3*3600000){status.className='error';status.textContent='Äldre hämtning: '+fmt(d.time)}if(d.error&&d.time)el('p','Senaste lyckade hämtning: '+fmt(d.time),a);if(d.fallback)el('p','Reservkälla används',a);if(d.source){let l=el('a','Källa',a);l.href=d.source;l.target='_blank';l.rel='noopener noreferrer'}for(const [key,value] of Object.entries(d.metrics||{})){el('p',key,a);el('strong',typeof value==='number'?value.toLocaleString('sv-SE',{maximumFractionDigits:2}):String(value??'Saknas'),a);let cutoff=Date.now()-Number($('range').value)*86400000;let vals=(place&&localIds.includes(id)?localHistory():history).filter(h=>Date.parse(h.time)>=cutoff).map(h=>({t:Date.parse(h.time),v:h.data?.[id]?.metrics?.[key]})).filter(x=>typeof x.v==='number'&&Number.isFinite(x.v));if(vals.length===1)el('small','Historik: 1 mätning, diagram visas efter nästa.',a);if(vals.length>1){let lo=Math.min(...vals.map(x=>x.v)),hi=Math.max(...vals.map(x=>x.v));let svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 300 110');let line=document.createElementNS(svg.namespaceURI,'polyline');line.setAttribute('points',vals.map((x,i)=>`${10+280*(x.t-vals[0].t)/(vals[vals.length-1].t-vals[0].t||1)},${95-80*(x.v-lo)/(hi-lo||1)}`).join(' '));line.setAttribute('stroke','#38bdf8');line.setAttribute('stroke-width','2');line.setAttribute('fill','none');svg.append(line);a.append(svg);el('small',`Min ${lo} · Max ${hi} · ${vals.length} mätningar`,a)}}if(id==='solar'&&typeof d.metrics?.['Kp-index']==='number'){let kp=d.metrics['Kp-index'];let m=el('meter','',a);m.min=0;m.max=9;m.low=4;m.high=5;m.optimum=0;m.value=kp;el('p',kp>=5?'Geomagnetisk storm enligt Kp-skalan':'Under stormgränsen Kp 5',a)}if(id==='disasters')map(d.points,a);for(const item of d.items||[])el('p',item,a)}}$('range').onchange=render;async function init(){await restoreArchive();try{let r=await fetch('data/current.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error(r.status);let d=await r.json();current=d.data||{};archiveCurrent=d;$('status').textContent=d.time?'Senaste körning: '+fmt(d.time):'Ingen insamling ännu';let h=await fetch('data/history.json?t='+Date.now(),{cache:'no-store'});if(h.ok)history=mergeRows(history,await h.json());await saveArchive()}catch(e){$('status').textContent='Offline eller hämtfel · visar sparade data om tillgängliga'}render();if(place)await loadLocal()}if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+function render(){ $('cards').replaceChildren();$('nav').replaceChildren();for(const [id,name] of [['all','Översikt'],...Object.entries(modules)]){let b=el('button',name,$('nav'));b.className=id===active?'active':'';b.onclick=()=>{active=id;render()}}$('note').textContent=enabled.length+' aktiva moduler · '+coverage();for(const [id,name] of Object.entries(modules)){if(active!=='all'&&active!==id)continue;let a=el('article','',$('cards'));el('h2',name+(localIds.includes(id)?' · '+(place?.name||'Heby (arkiv)'):''),a);let d=place&&localIds.includes(id)?localData[id]:current[id];if(id==='security'){sverige(d,a);continue}if(!d){el('p',enabled.includes(id)?'Uppgifter saknas.':place&&localIds.includes(id)?'Lokala data inväntas.':'Datakälla ännu inte aktiverad.',a);continue}let status=el('small',d.error?'Fel · '+d.error:'Hämtad: '+fmt(d.time),a);status.className=d.error?'error':'ok';if(!d.error&&!fresh(d.time)){status.className='error';status.textContent='Äldre hämtning: '+fmt(d.time)}if(d.error&&d.time)el('p','Senaste lyckade hämtning: '+fmt(d.time),a);if(d.fallback)el('p','Reservkälla används',a);if(d.source){let l=el('a','Källa',a);l.href=d.source;l.target='_blank';l.rel='noopener noreferrer'}for(const [key,value] of Object.entries(d.metrics||{})){el('p',key,a);el('strong',typeof value==='number'?value.toLocaleString('sv-SE',{maximumFractionDigits:2}):String(value??'Saknas'),a);let cutoff=Date.now()-Number($('range').value)*86400000;let vals=(place&&localIds.includes(id)?localHistory():history).filter(h=>Date.parse(h.time)>=cutoff).map(h=>({t:Date.parse(h.time),v:h.data?.[id]?.metrics?.[key]})).filter(x=>typeof x.v==='number'&&Number.isFinite(x.v));if(vals.length===1)el('small','Historik: 1 mätning, diagram visas efter nästa.',a);if(vals.length>1){let lo=Math.min(...vals.map(x=>x.v)),hi=Math.max(...vals.map(x=>x.v));let svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 300 110');let line=document.createElementNS(svg.namespaceURI,'polyline');line.setAttribute('points',vals.map((x,i)=>`${10+280*(x.t-vals[0].t)/(vals[vals.length-1].t-vals[0].t||1)},${95-80*(x.v-lo)/(hi-lo||1)}`).join(' '));line.setAttribute('stroke','#38bdf8');line.setAttribute('stroke-width','2');line.setAttribute('fill','none');svg.append(line);a.append(svg);el('small',`Min ${lo} · Max ${hi} · ${vals.length} mätningar`,a)}}if(id==='solar'&&typeof d.metrics?.['Kp-index']==='number'){let kp=d.metrics['Kp-index'];let m=el('meter','',a);m.min=0;m.max=9;m.low=4;m.high=5;m.optimum=0;m.value=kp;el('p',kp>=5?'Geomagnetisk storm enligt Kp-skalan':'Under stormgränsen Kp 5',a)}if(id==='disasters')map(d.points,a);for(const item of d.items||[])el('p',item,a)}}$('range').onchange=render;
+const enabled = Object.keys(modules).filter(id=>!['geopolitics','health','satellites','science','transport'].includes(id))
+const fresh = stamp => {
+  const age=Date.now()-Date.parse(stamp)
+  return age>=-60000 && age<10800000
+}
+function moduleState(id){
+  const d=place&&localIds.includes(id)?localData[id]:current[id]
+  if(!d) return 'saknas'
+  if(d.error) return 'fel'
+  if(!fresh(d.time)) return 'äldre'
+  if(d.partial_error || d.threat?.checked&&!fresh(d.threat.checked) ||
+     [...(d.feeds||[]),...(d.bulletins||[])].some(f=>f.error||!fresh(f.checked))) return 'delvis'
+  return 'aktuella'
+}
+function coverage(){
+  const states=enabled.map(moduleState)
+  const labels=['aktuella','delvis','äldre','fel','saknas']
+  return labels.map(label=>[states.filter(s=>s===label).length,label])
+    .filter(([n])=>n).map(([n,label])=>n+' '+label).join(' · ')
+}
+let lastAge=''
+function ageKey(){
+  const d=current.security
+  return JSON.stringify([coverage(),fresh(d?.threat?.checked),
+    ...(d?.feeds||[]).map(f=>fresh(f.checked)),...(d?.bulletins||[]).map(f=>fresh(f.checked))])
+}
+function redraw(){
+  const nav=$('nav').scrollLeft
+  const boxes=()=>Array.from($('cards').querySelectorAll('details'))
+  const key=box=>box.querySelector('summary')?.firstChild?.textContent
+  const opened=new Map(boxes().map(box=>[key(box),box.open]))
+  render()
+  lastAge=ageKey()
+  $('nav').scrollLeft=nav
+  for(const box of boxes()) if(opened.has(key(box))) box.open=opened.get(key(box))
+}
+function checkAge(){
+  if(lastAge!==ageKey()) redraw()
+}
+const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x)
+const timestamp=x=>typeof x==='string'&&Number.isFinite(Date.parse(x))
+function requireValid(value){
+  if(!value) throw Error('Ogiltiga arkivdata')
+}
+function validateLinks(value){
+  if(!value||typeof value!=='object') return
+  for(const [k,v] of Object.entries(value)){
+    if(['source','url','report'].includes(k)&&v!=null){
+      requireValid(typeof v==='string' && /^https:\/\//i.test(v) && new URL(v).protocol==='https:')
+    }
+    validateLinks(v)
+  }
+}
+function validateRow(row,live=false){
+  requireValid(object(row)&&timestamp(row.time)&&object(row.data))
+  if(live) requireValid(Object.keys(row.data).some(id=>enabled.includes(id))&&Date.parse(row.time)<=Date.now()+300000)
+  for(const [id,d] of Object.entries(row.data)){
+    requireValid(Object.hasOwn(modules,id)&&object(d))
+    if(live&&!d.error) requireValid(timestamp(d.time)&&object(d.metrics))
+    if(d.items!=null) requireValid(Array.isArray(d.items))
+    if(d.points!=null) requireValid(Array.isArray(d.points)&&d.points.every(object))
+    for(const groups of [d.feeds,d.bulletins]){
+      if(groups==null) continue
+      requireValid(Array.isArray(groups))
+      for(const f of groups){
+        requireValid(object(f)&&Array.isArray(f.entries))
+        for(const entry of f.entries){
+          requireValid(object(entry))
+          if(entry.details!=null) requireValid(Array.isArray(entry.details)&&entry.details.every(Array.isArray))
+        }
+      }
+    }
+    if(d.threat?.level!=null) requireValid([1,2,3,4,5].includes(d.threat.level)&&timestamp(d.threat.checked)&&d.threat.source)
+  }
+  validateLinks(row.data)
+}
+function validateRows(rows){
+  requireValid(Array.isArray(rows))
+  for(const row of rows) validateRow(row)
+}
+function acceptCurrent(row,imported){
+  validateRow(row,true)
+  if(archiveCurrent && (Date.parse(row.time)<Date.parse(archiveCurrent.time) ||
+      imported&&Date.parse(row.time)===Date.parse(archiveCurrent.time))) return false
+  const data={...row.data}
+  for(const [id,previous] of Object.entries(current)){
+    if(data[id] && Date.parse(previous.time)>Date.parse(data[id].time)){
+      data[id]={...previous,error:'Nyare sparade uppgifter behålls'}
+    }
+  }
+  archiveCurrent={time:row.time,data,imported}
+  current=archiveCurrent.data
+  return true
+}
+let busy=false,lastAttempt=0
+const outcomes={current:'väntar',history:'väntar'}
+function showStatus(){
+  const stamp=archiveCurrent?(archiveCurrent.imported?'Importerad bild ':'Insamlad ')+fmt(archiveCurrent.time):'Ingen lägesbild'
+  $('status').textContent=stamp+' · Senaste försök '+fmt(new Date(lastAttempt))+
+    ' · Lägesbild '+outcomes.current+' · Historik '+outcomes.history
+}
+async function updateFile(kind){
+  try{
+    const response=await fetch('data/'+kind+'.json?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(30000)})
+    if(!response.ok) throw Error('HTTP '+response.status)
+    const data=await response.json()
+    if(kind==='current'){
+      outcomes[kind]=acceptCurrent(data,false)?'hämtad':'äldre än sparad bild'
+    }else{
+      validateRows(data)
+      history=mergeRows(history,data)
+      outcomes[kind]='hämtad'
+    }
+    await saveArchive()
+  }catch(error){
+    outcomes[kind]='kunde inte hämtas'
+  }
+  showStatus()
+  redraw()
+}
+async function refresh(){
+  if(busy) return
+  busy=true
+  lastAttempt=Date.now()
+  outcomes.current=outcomes.history='hämtas'
+  showStatus()
+  try{
+    await Promise.allSettled([updateFile('current'),updateFile('history')])
+  }finally{busy=false}
+}
+async function init(){
+  $('importJson').disabled=true
+  await restoreArchive()
+  $('importJson').disabled=false
+  redraw()
+  refresh()
+  if(place) loadLocal()
+  setInterval(checkAge,30000)
+  function resume(){
+    if(document.hidden) return
+    checkAge()
+    if(Date.now()-lastAttempt>=60000) refresh()
+  }
+  document.addEventListener('visibilitychange',resume)
+  window.addEventListener('pageshow',resume)
+  window.addEventListener('online',refresh)
+  setInterval(()=>{if(!document.hidden){refresh();if(place) loadLocal()}},900000)
+}
+if('serviceWorker'in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 async function json(url){let r=await fetch(url);if(!r.ok)throw Error('HTTP '+r.status);return r.json()}
 async function loadLocal(){
- const p=place;if(!p)return;localData={...Object.fromEntries(localHistory().flatMap(h=>Object.entries(h.data))) };render();
+ const p=place;if(!p)return;localData={...Object.fromEntries(localHistory().flatMap(h=>Object.entries(h.data))) };redraw();
  const base='latitude='+encodeURIComponent(p.latitude)+'&longitude='+encodeURIComponent(p.longitude)+'&timezone=auto';
  const forecast='https://api.open-meteo.com/v1/forecast?'+base+'&current=temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m,precipitation,soil_moisture_0_to_1cm,soil_temperature_0cm&daily=sunrise,sunset,daylight_duration&forecast_days=1';
  const shared=json(forecast);
@@ -156,7 +306,7 @@ async function loadLocal(){
  hydrology:[forecast,d=>({metrics:{'Markfukt m³/m³':d.current.soil_moisture_0_to_1cm,'Marktemperatur °C':d.current.soil_temperature_0cm}})],
  climate:[archive,d=>{let t=d.daily.temperature_2m_mean,r=d.daily.precipitation_sum;if(t.length!==30||r.length!==30||[...t,...r].some(x=>!Number.isFinite(x)))throw Error('Ofullständig period');return {metrics:{'Medeltemperatur 30 dagar °C':t.reduce((a,b)=>a+b,0)/30,'Nederbörd 30 dagar mm':r.reduce((a,b)=>a+b,0)},items:[start+' – '+end+' · historisk modellserie']}}]
  };
- await Promise.all(Object.entries(jobs).map(async ([id,[url,parse]])=>{let result;try{result={...parse(await (url===forecast?shared:json(url))),source:url,time:new Date().toISOString()};}catch(e){result={error:e.message}}if(place===p){if(!result.error){localData[id]=result;rememberLocal(p,id,result);await saveArchive()}else if(!localData[id])localData[id]=result;render()}}));
+ await Promise.all(Object.entries(jobs).map(async ([id,[url,parse]])=>{let result;try{result={...parse(await (url===forecast?shared:json(url))),source:url,time:new Date().toISOString()};}catch(e){result={error:e.message}}if(place===p){if(!result.error){localData[id]=result;rememberLocal(p,id,result);await saveArchive()}else localData[id]={...localData[id],error:result.error};redraw()}}));
 }
 function choose(p){place=p;try{localStorage.setItem('ais-place',JSON.stringify(p))}catch{};$('placeStatus').textContent='Vald ort: '+p.name;loadLocal()}
 $('placeStatus').textContent=place?'Vald ort: '+place.name:'Ingen egen ort vald. Visar Hebys arkiv.';
@@ -170,14 +320,43 @@ function mergeRows(a,b){let m=new Map();for(let h of [...a,...b]){if(!h||!Number
 function placeKey(p){return Number(p.latitude).toFixed(4)+','+Number(p.longitude).toFixed(4)}
 function localHistory(){return place?places[placeKey(place)]||[]:[]}
 function rememberLocal(p,id,d){let key=placeKey(p),time=new Date(Math.floor(Date.parse(d.time)/3600000)*3600000).toISOString();places[key]=mergeRows(places[key]||[],[{time,data:{[id]:d}}])}
-function snapshot(){return {format:'aispheria-archive-v1',history,places,current:archiveCurrent}}
-function report(s){$('storageStatus').textContent=s}
-async function saveArchive(){try{let state=snapshot();await storage('readwrite',state);report(history.length+' arkivposter · '+Object.values(places).reduce((n,a)=>n+a.length,0)+' lokala timposter · '+(new Blob([JSON.stringify(state)]).size/1024).toFixed(1)+' KiB sparat')}catch(e){report('Lokal lagring misslyckades: '+e.message)}}
-async function restoreArchive(){try{let s=await storage('readonly');if(s){history=mergeRows([],s.history||[]);places=s.places||{};archiveCurrent=s.current||null;current=archiveCurrent?.data||{};if(place)localData=Object.fromEntries(localHistory().flatMap(h=>Object.entries(h.data)));report('Sparad historik laddad')}}catch(e){report('Lokal lagring ej tillgänglig: '+e.message)}}
+function snapshot(){return {format:'aispheria-archive-v1',history,places,place,current:archiveCurrent}}
+function report(s){
+  $('storageStatus').textContent=s
+  $('storageWarning').textContent=/^(Kunde inte spara|Lokal lagring ej)/.test(s)?s:''
+}
+async function saveArchive(){try{let state=snapshot();await storage('readwrite',state);report('Sparat på enheten · '+history.length+' arkivposter · '+Object.values(places).reduce((n,a)=>n+a.length,0)+' lokala timposter · '+(new Blob([JSON.stringify(state)]).size/1024).toFixed(1)+' KiB')}catch(e){report('Kunde inte spara på enheten. Exportera JSON nu. '+e.message)}}
+async function restoreArchive(){try{let s=await storage('readonly');if(!s) report('Ingen lokal kopia ännu.');if(s){history=mergeRows([],s.history||[]);places=s.places||{};archiveCurrent=s.current||null;current=archiveCurrent?.data||{};if(place)localData=Object.fromEntries(localHistory().flatMap(h=>Object.entries(h.data)));report('Sparad historik laddad')}}catch(e){report('Lokal lagring ej tillgänglig: '+e.message)}}
 function download(name,content,type){let url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000)}
 $('exportJson').onclick=()=>download('aispheria-historik.json',JSON.stringify(snapshot()),'application/json');
 $('exportCsv').onclick=()=>{let rows=[['Tid UTC','Område','Modul','Mätvärde','Värde']];for(let [area,series] of [['GitHub / Heby för lokala moduler',history],...Object.entries(places)])for(let h of series)for(let [id,d] of Object.entries(h.data))for(let [k,v] of Object.entries(d.metrics||{}))rows.push([h.time,area,id,k,v]);let esc=v=>{let s=String(v??'');if(typeof v==='string'&&/^[=+@\-\t\r]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'};download('aispheria-historik.csv','\ufeff'+rows.map(r=>r.map(esc).join(';')).join('\r\n'),'text/csv;charset=utf-8')};
-$('importJson').onchange=async e=>{try{let s=JSON.parse(await e.target.files[0].text());if(s.format!=='aispheria-archive-v1'||!Array.isArray(s.history)||!s.places||typeof s.places!=='object')throw Error('Fel filformat');for(let rows of [s.history,...Object.values(s.places)]){if(!Array.isArray(rows)||rows.some(h=>!h||!Number.isFinite(Date.parse(h.time))||!h.data||typeof h.data!=='object'||Object.entries(h.data).some(([id,d])=>!Object.hasOwn(modules,id)||!d||typeof d!=='object'||(d.source&&!/^https:\/\//i.test(d.source)))))throw Error('Ogiltiga historikposter')}history=mergeRows(history,s.history);for(let [k,rows] of Object.entries(s.places))if(/^-?\d+\.\d{4},-?\d+\.\d{4}$/.test(k))places[k]=mergeRows(places[k]||[],rows);await saveArchive();render()}catch(err){report('Import misslyckades: '+err.message)}finally{e.target.value=''}};
+$('importJson').onchange=async e=>{
+  try{
+    const s=JSON.parse(await e.target.files[0].text())
+    requireValid(s.format==='aispheria-archive-v1'&&object(s.places))
+    validateRows(s.history)
+    for(const [key,rows] of Object.entries(s.places)){
+      requireValid(/^-?\d+\.\d{4},-?\d+\.\d{4}$/.test(key))
+      validateRows(rows)
+    }
+    if(s.place!=null) requireValid(typeof s.place.name==='string'&&Number.isFinite(s.place.latitude)&&Math.abs(s.place.latitude)<=90&&Number.isFinite(s.place.longitude)&&Math.abs(s.place.longitude)<=180)
+    const restored=s.current!=null&&acceptCurrent(s.current,true)
+    history=mergeRows(s.history,history)
+    for(const [key,rows] of Object.entries(s.places)) places[key]=mergeRows(rows,places[key]||[])
+    if(!place&&s.place){
+      place={name:s.place.name,latitude:s.place.latitude,longitude:s.place.longitude}
+      try{localStorage.setItem('ais-place',JSON.stringify(place))}catch{}
+      $('placeStatus').textContent='Vald ort: '+place.name
+    }
+    if(place) localData=Object.fromEntries(localHistory().flatMap(h=>Object.entries(h.data)))
+    if(restored) outcomes.current='från säkerhetskopia'
+    showStatus()
+    redraw()
+    await saveArchive()
+    $('importStatus').textContent=restored?'Lägesbild och historik inlästa.':'Historik inläst. Ingen nyare lägesbild i filen.'
+  }catch(err){$('importStatus').textContent='Import misslyckades. Kontrollera filen.'}
+  finally{e.target.value=''}
+}
 async function protection(request=false) {
   const button=$('persistArchive')
   const status=$('protection')
@@ -185,8 +364,8 @@ async function protection(request=false) {
     const saved=request?await navigator.storage.persist():await navigator.storage.persisted()
     button.hidden=saved
     status.textContent=saved?'Beständig lagring beviljad. Rensar du webbplatsdata försvinner även historiken.':
-      (request?'Webbläsaren nekade skydd mot automatisk rensning. ':'Vanlig webbläsarlagring. ')+
-      'Webbläsaren kan rensa lokala data vid platsbrist. Exportera JSON för att kunna återställa historiken.'
+      (request?'Webbläsaren behöll vanlig lagring. Du behöver inte begära skydd igen. ':'Vanlig webbläsarlagring. ')+
+      'Vid platsbrist kan webbläsaren rensa data. Spara en JSON-kopia utanför appen för att skydda historiken.'
   } catch {
     status.textContent='Skydd mot automatisk rensning kan inte bekräftas. Spara en JSON-kopia.'
   }

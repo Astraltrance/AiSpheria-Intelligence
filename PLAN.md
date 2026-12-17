@@ -1,5 +1,9 @@
 # Projektplan
 
+## 1.12 – P0 för lagring och aktualitet
+
+Lägesbild och historik sparas oberoende. Import i tom profil ska återställa lägesbild, historik och lokala orter. Kör python scripts/check_p0.py med Playwright och Chromium från projektroten. Testa också nekad persistens, faktiskt skrivfel, äldre kopia, nätavbrott och öppna detaljpaneler. Historiska granskningsrapporter avser 1.11.
+
 ## 1.11 – Drift och lägesbild
 
 Gemensam prognoshämtning, reservkällor och separat status för lokal lagring och rensningsskydd. Kontrollera vid 360 och 1440 px att JSON-export och återimport fungerar även när persist nekas. Kontrollera att nyhetsfel för Säpo redovisas separat från nivån och följ nästa schemalagda körning.
