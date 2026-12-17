@@ -1,0 +1,12 @@
+# Projektplan
+
+## 1.8 – Sveriges lägesbild
+
+Infört separata källstatusar, regionala varningar med råd, Polisens notiser, prioriterad VMA-visning och äldre bedömningar i en egen sektion. Insamling och presentation ska fungera även när Säpo inte kan läsas.
+
+## Nästa prioriteringar
+
+1. Verifiera Säpos publiceringsformat och undersök en stabil officiell källa. Godkänt när aktuell nivå kan beläggas med källa och testfall för motstridiga formuleringar ger okänd nivå.
+2. Lägg till länsfilter. Rikstäckande VMA ska alltid visas och okänd geografi får inte döljas.
+3. Visa vad som ändrats sedan föregående insamling. Använd stabila käll-ID och testa att avbrott inte tolkas som avslutade varningar.
+4. Verifiera privat Drive-arkivering och återläsning med ett separat testarkiv innan drift. Inga autentiseringsuppgifter får finnas i klienten.
