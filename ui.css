@@ -1,71 +1,261 @@
+/* AiSpheria 2.0 · designsystem "Orbital ritning" (S4)
+   Linjegrafik på mörk ritning, en enda signalfärg (orange) för nu, luckor, fel och gränser.
+   Ljust tema = samma ritning på papper. Alla färger via tokens nedan. */
 *{box-sizing:border-box}
-:root{color-scheme:dark;--mint:#77ebcf;--edge:#283941;--panel:#111f27}
-body{background:#081116;color:#eff8fa;font:15px/1.5 system-ui}
-header,main{max-width:1240px;padding:16px 3%}
-header,h1,nav{display:flex;align-items:center}
-header{justify-content:space-between;border-color:var(--edge)}
-h1{font-size:23px;color:white;letter-spacing:-.8px;gap:6px;margin:0}
-h1 span{font-weight:350;color:#bfd0d6}
-h1 svg{width:37px;height:37px;color:var(--mint);margin-right:4px}
-header small,.hero b{letter-spacing:2px;color:var(--mint);font-size:11px}
-details,article,button,input,select,.threat{border-color:var(--edge);background:var(--panel);border-radius:14px}
-button,input,select{min-height:44px;background:#192d36;border-radius:9px;color:white;max-width:100%;font:inherit}
-button:hover,summary:hover{color:var(--mint);border-color:var(--mint)}
-a,summary,.ok{color:var(--mint)}
-p,small,footer{color:#abc0ca}
-.error{color:#ffb48c}
-nav{margin:0 0 8px;gap:12px}
-nav label{margin-left:auto}
-nav button,nav button.active{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:8px 0}
-nav button.active{border-color:var(--mint);color:var(--mint)}
-.tools details{padding:10px 14px;margin-bottom:8px}
-.tools summary{color:#c3d6dd}
-.sync{display:inline-block;background:none;border:none;padding:6px 0;margin:0 0 12px 12px;max-width:100%}
-#note{color:#b6cbd3}
-#cards{display:block;outline:none}
-.hero{background:linear-gradient(90deg,#061620eb,transparent 83%),url(aurora.webp) center 55%/cover;border-radius:22px;padding:40px 4% 78px;border:1px solid #264748}
-.hero h2{font-size:clamp(36px,5vw,68px);letter-spacing:-.055em;line-height:1.15;margin:12px 0}
-.hero p{margin:0;color:#e3f1f3}
-.strip,.split,.directory{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.strip{margin:-46px 2% 24px}
-.strip button,.directory button{text-align:left;overflow-wrap:anywhere}
-.strip button{--tone:var(--mint);padding:16px 20px;background:#10232bf7;border:1px solid #314950;border-radius:16px;box-shadow:0 10px 20px #0002}
-.strip button:nth-child(2){--tone:#c0aaff}
-.strip button:nth-child(3){--tone:#80cfff}
-.strip button:nth-child(4){--tone:#ffd18d}
-.strip span{color:var(--tone);font-weight:600}
-.strip span:after{content:'';float:right;width:7px;height:7px;border:solid currentColor;border-width:2px 2px 0 0;margin-top:6px;transform:rotate(45deg)}
-.strip strong{display:block;font-size:30px;color:white}
-.strip strong small{font-size:14px;margin-left:6px;font-weight:400}
-.strip svg{width:100%;height:34px;stroke:var(--tone);stroke-width:2;fill:none}
-.split{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:18px}
-article{padding:24px}
-article h2{margin:0 0 18px;letter-spacing:-.6px}
-article>svg{max-height:360px;width:100%}
-.split .threat section{display:none}
-.threat{background:#0b171d;padding:18px}
-.threat span{background:#243942}
-.story a{color:#eef6fa;text-decoration:none}
+:root{
+  --bg:#06080B;--grid:#0D1116;--panel:#080B0E;--line:#3A434C;--line2:#222A31;
+  --ink:#E8ECEF;--ink2:#C4CBD2;--muted:#A9B2BB;--dim:#7D8790;
+  --signal:#FF6B1F;--signal-t:#FF7A33;--fill:rgba(232,236,239,.1);
+  --mono:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --cond:"Roboto Condensed","Arial Narrow","sans-serif-condensed","Helvetica Neue",Arial,sans-serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --gap:26px;color-scheme:dark
+}
+[data-theme=light]{
+  --bg:#ECEEE9;--grid:#E0E3DD;--panel:#F8F9F6;--line:#8E979F;--line2:#CCD2D6;
+  --ink:#11161B;--ink2:#2B333B;--muted:#4A545D;--dim:#5B6570;
+  --signal:#C2410C;--signal-t:#B23A08;--fill:rgba(17,22,27,.08);color-scheme:light
+}
+html{background:var(--bg)}
+body{margin:0;color:var(--ink);font:15px/1.5 var(--sans);
+  background-color:var(--bg);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px}
+.mono,code,dt,.kicker,.sec-no,.sec-m,.status,.code{font-family:var(--mono)}
+h1,h2,h3{font-family:var(--cond);font-weight:600;line-height:1.2;letter-spacing:0}
+h2{font-size:22px;margin:0}
+h3{font-size:18px;margin:18px 0 8px}
+p,small{color:var(--ink2)}
+small{color:var(--muted)}
+a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--dim);text-underline-offset:3px}
+a:hover{color:var(--signal-t);text-decoration-color:currentColor}
+.error{color:var(--signal-t)}
+.ok{color:var(--ink2)}
+:focus-visible{outline:2px dashed var(--ink);outline-offset:3px}
+#cards:focus{outline:none}
+.skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:var(--bg);padding:10px 14px;z-index:9}
+.skip:focus{left:8px}
+
+/* Kontroller */
+button,input,select{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--ink);border-radius:0;min-height:44px;padding:0 14px;max-width:100%}
+button{cursor:pointer;font-family:var(--mono);font-size:13px;letter-spacing:.06em}
+button:hover{border-color:var(--signal-t);color:var(--signal-t)}
+button[aria-pressed=true],button.on{background:var(--ink);color:var(--bg)}
+button[aria-pressed=true]:hover{color:var(--bg);background:var(--signal-t)}
+select{background:var(--panel);font-family:var(--mono);font-size:14px}
+input{background:var(--panel);padding:8px 12px}
+label{color:var(--ink2)}
+details{border:1px solid var(--line);background:var(--panel);padding:0 14px;margin:0 0 10px}
+summary{cursor:pointer;padding:12px 0;font-weight:600;line-height:1.45;min-height:44px}
+summary:hover{color:var(--signal-t)}
+summary small,details a{display:block;font-weight:400;margin:4px 0}
+details p{line-height:1.55}
+details details{margin:8px 0}
+
+/* Registreringsmärken i hörnen */
+.reg{position:relative}
+.reg::before,.reg::after{content:"";position:absolute;width:14px;height:14px;pointer-events:none}
+.reg::before{left:-7px;top:-7px;border-left:1px solid var(--ink);border-top:1px solid var(--ink)}
+.reg::after{right:-7px;bottom:-7px;border-right:1px solid var(--ink);border-bottom:1px solid var(--ink)}
+
+/* Ritningshuvud */
+.titleblock{display:flex;flex-wrap:wrap;margin:24px clamp(12px,3vw,32px) 0;border:1px solid var(--line);background:var(--panel)}
+.tb-brand{flex:1 1 320px;display:flex;gap:14px;align-items:center;padding:16px 20px;min-width:0}
+.logo{width:40px;height:40px;flex:none}
+.kicker{margin:0;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{margin:2px 0 0;font-size:clamp(26px,5vw,40px);text-transform:uppercase;letter-spacing:.01em}
+h1 span{font-weight:400;color:var(--ink2)}
+.tb-cells{flex:1 1 420px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;border-left:1px solid var(--line)}
+.tb-cells>div{padding:8px 12px;border-bottom:1px solid var(--line);border-right:1px solid var(--line2);min-width:0}
+.tb-cells dt{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.tb-cells dd{margin:0;font-family:var(--mono);font-size:14px;font-weight:500;overflow-wrap:anywhere}
+.tb-ctl{grid-column:1/-1}
+.tb-ctl dd{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+
+/* Skal: sidomeny + innehåll */
+.shell{display:block;padding:24px clamp(12px,3vw,32px) 0}
+main{min-width:0}
+.side{margin-bottom:18px}
+#nav{display:grid;grid-template-columns:1fr 1.6fr;gap:8px;align-items:end}
+#nav>button{width:100%}
+#nav>label{grid-column:1/-1;display:grid;gap:4px;font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+#topicMenu{width:100%;text-transform:none;letter-spacing:0}
+.side-list{display:none}
+@media(min-width:1000px){
+  .shell{display:grid;grid-template-columns:250px minmax(0,1fr);gap:var(--gap);align-items:start}
+  .side{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;border:1px solid var(--line);background:var(--panel);margin:0}
+  #nav{display:block}
+  #nav>button,#nav>label{display:none}
+  .side-list{display:block}
+}
+.side-list h2{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:500;margin:0;padding:12px 14px 6px;border-top:1px solid var(--line)}
+.side-list button{display:flex;gap:10px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--line2);text-align:left;font-family:var(--sans);font-size:14px;letter-spacing:0;min-height:44px;padding:0 14px}
+.side-list button[aria-current=page]{background:var(--ink);color:var(--bg)}
+.side-list button .code{font-size:11px;color:var(--dim);min-width:22px}
+.side-list button[aria-current=page] .code{color:var(--bg)}
+.side-list .home{font-family:var(--mono);font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+
+/* Statusmarkör: fylld = aktuella, skrafferad = delvis/äldre, orange = fel/saknas */
+.st{display:inline-block;width:10px;height:10px;flex:none;border:1px solid currentColor}
+.st-aktuella{background:currentColor}
+.st-delvis,.st-äldre{background:repeating-linear-gradient(45deg,currentColor 0 1.5px,transparent 1.5px 4px)}
+.st-fel,.st-saknas{color:var(--signal-t);border-style:dashed}
+
+/* Verktyg och statusrad */
+.tools{display:grid;gap:10px;margin-bottom:12px}
+.tools details{margin:0}
+.tools button{margin:3px 0}
+#placeResults button{display:block;margin:6px 0;text-align:left}
+form{margin-bottom:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-bottom:18px;font-family:var(--mono);font-size:13px}
+.bar label{display:flex;gap:8px;align-items:center}
+.sync{border:0;background:none;padding:0;margin:0;flex:1 1 260px}
+.sync summary{font-weight:400;color:var(--muted);min-height:0;padding:6px 0}
+#storageWarning:not(:empty){border:1px dashed var(--signal);padding:10px 14px;margin-bottom:12px}
+@media(min-width:820px){.tools{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Sektioner */
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:var(--gap);align-items:start}
+#cards>.wide,#cards>article{grid-column:1/-1}
+.sec{border:1px solid var(--line);background:var(--panel);min-width:0}
+.sec-h{display:flex;flex-wrap:wrap;align-items:stretch;border-bottom:1px solid var(--line)}
+.sec-no{padding:10px 14px;border-right:1px solid var(--line);font-size:15px;font-weight:600}
+.sec-t{padding:8px 16px;flex:1 1 220px;min-width:0}
+.sec-t h2,.sec-t h3{margin:2px 0 0;font-size:22px}
+.sec-m{padding:8px 14px;border-left:1px solid var(--line);font-size:11.5px;line-height:1.6;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.sec-b{padding:14px 18px 18px;min-width:0}
+.sec-b>*:first-child{margin-top:0}
+.anm{font-size:13.5px;color:var(--ink2);margin:10px 0 0}
+.anm::before{content:"ANM. ";font-family:var(--mono);color:var(--ink)}
+.status{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.status.error{color:var(--signal-t)}
+.more{margin-top:12px}
+
+/* Avläsning */
+.read{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
+.big{font-family:var(--mono);font-size:clamp(30px,6vw,40px);font-weight:600;line-height:1.1}
+.unit{font-family:var(--mono);font-size:15px;color:var(--muted)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px 28px}
+.box{border:1px solid var(--line)}
+.box>.lbl{display:flex;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.box>.lbl b{font-size:16px;letter-spacing:0;color:var(--ink);text-transform:none}
+.box>div,.box>svg{padding:8px 12px}
+
+/* Datablad */
+.sheet{display:grid}
+.row{display:grid;grid-template-columns:44px minmax(0,1.2fr) minmax(0,1fr) minmax(240px,1.4fr);gap:6px 18px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line2);width:100%;min-height:0;border-left:0;border-right:0;border-top:0;text-align:left;font-family:var(--sans);font-size:15px;letter-spacing:0;color:var(--ink);background:none}
+.row:hover{color:var(--ink);background:var(--fill)}
+.row .code{font-size:13px;color:var(--muted)}
+.row .lab{font-weight:500;min-width:0}
+.row .lab small{display:block;font-weight:400}
+.row .val{font-family:var(--mono);font-size:22px;font-weight:600;line-height:1.1;overflow-wrap:anywhere}
+.row .val small{font-size:13px;font-weight:400;margin-left:4px}
+.row svg{width:100%;height:auto;display:block}
+@media(max-width:700px){
+  .row{grid-template-columns:38px minmax(0,1fr) auto;padding:12px 14px}
+  .row svg{grid-column:1/-1}
+  .row .chart text{font-size:13.5px}
+}
+
+/* Diagram */
+.chart{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y}
+.chart text{font-family:var(--mono);fill:var(--muted)}
+.chart .ax{stroke:var(--dim)}
+.chart .gl{stroke:var(--line2);stroke-dasharray:2 4}
+.chart .ln{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.chart .ar{fill:var(--fill)}
+.chart .pt{fill:var(--ink)}
+.chart .gap{fill:url(#hatchO);stroke:var(--signal);stroke-dasharray:3 3}
+.chart .sig{stroke:var(--signal);fill:none}
+.chart .sigt{fill:var(--signal-t)}
+.chart .ink{fill:var(--ink)}
+.chart .cur{stroke:var(--ink);stroke-dasharray:4 3}
+.chart .mask{stroke:var(--panel);stroke-width:4px;paint-order:stroke}
+.chart:focus-visible{outline-offset:6px}
+.readout{font-family:var(--mono);font-size:13px;color:var(--ink2);min-height:1.5em;margin:6px 0 0}
+.hint{font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:4px 0 0}
+.metric{border-top:1px solid var(--line2);padding-top:12px;margin-top:12px}
+.metric:first-of-type{border-top:0;margin-top:0;padding-top:0}
+
+/* Gemensamma definitioner, urtavla och vindcell */
+.defs{position:absolute;width:0;height:0;overflow:hidden}
+#hatchO line{stroke:var(--signal);stroke-width:1.2;stroke-opacity:.6}
+#arr path{fill:var(--ink)}
+.dial,.wind{max-width:560px;margin:0 auto}
+.wind{max-width:440px}
+/* Storlek styrs av ytans bredd, inte skärmens, så text hålls läsbar i smala kolumner */
+.cq{container-type:inline-size}
+@container (max-width:520px){
+  .dial .dl{font-size:30px}
+  .dial .dl-m,.dial .tv{display:none}
+  .dial .d-read{font-size:42px}
+  .dial .d-small{font-size:28px}
+}
+@container (max-width:440px){
+  .wind text{font-size:18px}
+  .wind .w-big{font-size:36px}
+}
+
+/* Karta */
+.map{display:block;width:100%;height:auto;background:var(--panel)}
+.map .land{fill:var(--fill);stroke:var(--dim);stroke-width:.35}
+.map .grat{stroke:var(--line2);stroke-width:.3}
+.map .q{fill:none;stroke:var(--ink);stroke-width:1;cursor:pointer}
+.map .q.sel,.map .q:focus{stroke:var(--signal);stroke-width:1.6;outline:none}
+.qlist{list-style:none;margin:10px 0 0;padding:0;border-top:1px solid var(--line2)}
+.qlist li{margin:0;border-bottom:1px solid var(--line2)}
+.qlist button{border:0;width:100%;text-align:left;display:flex;gap:12px;font-family:var(--sans);font-size:14px;letter-spacing:0;padding:6px 4px;min-height:44px;align-items:center}
+.qlist button .code{font-family:var(--mono);font-weight:600;min-width:52px}
+.qlist button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+
+/* Sveriges lägesbild */
+.threat{border:1px solid var(--line);padding:14px 16px;margin-bottom:16px;background:var(--panel)}
+.threat b{font-family:var(--mono);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:block}
+.threat strong,.threat small{display:block;margin:8px 0}
+.threat strong{font-family:var(--cond);font-size:24px}
+.threat div:not(.reason){display:flex;gap:0;margin:8px 0}
+.threat span{flex:1;border:1px solid var(--line);margin-left:-1px;text-align:center;padding:6px 0;font-family:var(--mono);color:var(--muted)}
+.threat .selected{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.threat section{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.threat section p,.reason p{color:var(--ink2);line-height:1.55;margin:8px 0}
+.threat .reason{border:0;border-top:1px solid var(--line);padding:0;margin-top:12px;background:none}
+.sweden{display:grid;gap:18px;align-items:start}
+.sweden>h2{grid-column:1/-1}
+.sweden>div{min-width:0}
+@media(min-width:820px){.sweden{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}}
+#areas{margin:6px 0}
+
+/* Nyheter */
+.publisher{font-family:var(--mono);font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.story{border-top:1px solid var(--line2);margin:12px 0;padding-top:12px;line-height:1.45;max-width:78ch}
+.story small{display:block;margin-bottom:4px;font-family:var(--mono);font-size:12px}
+.story a{font-weight:600;text-decoration:none}
 .story a:hover{text-decoration:underline}
-.story{border-color:var(--edge)}
-.split article+article button{background:none;border:0;padding:0;color:var(--mint);font-weight:bold}
-.directory small{display:block}
-footer{text-align:center;padding:30px}
-@media(max-width:800px){
-.strip,.directory{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.split,.tools{grid-template-columns:100%}
-.tools{gap:0}
-article{padding:14px}
-nav{flex-wrap:wrap}
-nav label{width:100%}
-.sync{display:block;margin:4px 0}
-.hero{padding:24px 16px 52px}
-.hero b{font-size:9px}
-.hero p{font-size:13px}
-.strip{margin:-30px 2% 16px}
-.strip button{padding:10px;font-size:14px}
-.strip strong{font-size:23px}
-.strip strong small{font-size:12px}
-h1{font-size:19px}
-header small{letter-spacing:0}
+.topic{margin:14px 0 0}
+
+/* Katalog */
+.directory{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+.directory button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:center;text-align:left;border:0;border-bottom:1px solid var(--line2);border-right:1px solid var(--line2);font-family:var(--sans);font-size:14px;letter-spacing:0;padding:10px 12px;min-height:56px}
+.directory button small{grid-column:2;font-family:var(--mono);font-size:11.5px}
+
+/* Korta animeringar vid ny mätning (under 1 s), aldrig i gång hela tiden */
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes grow{from{transform:scale(.6);opacity:.2}to{transform:none;opacity:1}}
+@keyframes flash{0%,40%{background:var(--signal);color:var(--bg)}100%{background:transparent}}
+.anim .pop{animation:pop .45s ease-out 1}
+.anim .grow{transform-box:fill-box;transform-origin:center;animation:grow .5s ease-out 1}
+.flash{animation:flash .9s ease-out 1}
+[data-motion=off] .anim *,[data-motion=off] .flash{animation:none!important}
+@media(prefers-reduced-motion:reduce){.anim *,.flash{animation:none!important}}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+footer{margin:32px clamp(12px,3vw,32px) 24px;padding:14px 18px;border:1px solid var(--line);background:var(--panel);font-size:13.5px;color:var(--ink2)}
+
+@media(max-width:600px){
+  .titleblock{margin-top:12px}
+  .tb-brand{padding:12px 14px}
+  .tb-cells{border-left:0;border-top:1px solid var(--line);grid-template-columns:1fr 1fr}
+  .sec-b{padding:12px 14px 14px}
+  .sec-t h2{font-size:20px}
+  :root{--gap:20px}
 }
