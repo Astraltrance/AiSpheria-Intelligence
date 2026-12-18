@@ -30,6 +30,14 @@ Användarens godkända inriktning 2026-12-17: AiSpheria Global Observatory. Skä
 - [ ] Behåll GitHub Pages/Actions, svensk text, Androidstöd och lokal lagring; ingen AI, egen server, Google Drive eller obligatorisk betaltjänst. Nya kart-/bildkällor ska ha dokumenterad licens och rimlig reservvy.
 - [ ] Designgodkännande och fungerande regressionstester krävs innan 2.0 markeras färdig. Befintliga drift- och källproblem följs upp parallellt.
 
+### Designöverlämning
+
+[Startprompt](HANDOVER.md) · [Designuppdrag](DESIGN_BRIEF.md) · [Granskning](UI_UX_AUDIT.md) · [Testfall](DESIGN_REQUIREMENTS.md)
+
+1. Bekräfta öppna detaljfrågor inom Global Observatory.
+2. Jämför mobil- och datorförslag för samma data. Dokumentera val och testplan mot D1–D4.
+3. Efter godkänd plan bygger Codex prototyper i separat gren. Följ D4 före sammanslagning.
+
 ## 1.16 – Ny översikt
 
 Kontrollera fyra mätkort, nyhetsurval och källstatus på mobil och dator. Testa områdesval i Sveriges lägesbild med VMA och poster utan område.
