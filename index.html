@@ -1,43 +1,27 @@
-<!doctype html><html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b1424"><link rel="manifest" href="manifest.json"><title>AiSpheria Intelligence</title><style>body{margin:0;background:#0b1424;color:#e1edf9;font:16px system-ui}header,main{max-width:1200px;margin:auto;padding:24px}header{border-bottom:1px solid #28415a}h1{margin:0;color:#7dd3fc}small,p{color:#a7bbce}nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}button,a{color:#7dd3fc}button{background:#15263b;border:1px solid #34516e;padding:10px;border-radius:8px;cursor:pointer}button.active{background:#245579;color:white}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}article{background:#122035;border:1px solid #29415b;border-radius:12px;padding:20px;overflow-wrap:anywhere}h2{font-size:19px}strong{font-size:26px}svg{width:100%;height:130px}li{margin:10px 0}select{background:#15263b;color:white;padding:8px}footer{padding:24px;color:#a7bbce}small.ok,small.error{display:block;margin-bottom:8px}.ok{color:#86d9b2}.error{color:#ffb38a}article a{display:inline-block;margin-bottom:8px}article p{margin-bottom:5px}nav button{font-size:13px;padding:8px}header,main{padding:16px}h1{font-size:clamp(24px,6vw,36px)}.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}meter{display:block;width:100%;height:24px;margin-top:12px}#note{font-size:13px}details{padding:12px;border:1px solid #29415b;border-radius:10px;margin-bottom:16px}summary{cursor:pointer;color:#7dd3fc}input{max-width:100%;box-sizing:border-box;background:#15263b;color:white;border:1px solid #34516e;padding:10px;border-radius:6px}#placeResults button{display:block;margin:6px 0}form{margin-bottom:10px}.grid{align-items:start}article details{border-top:1px solid #37526c;padding:6px 0}article summary{padding:12px 0;cursor:pointer;font-weight:600;line-height:1.45}article details details{margin-left:10px}article summary small,article details a,article>small{display:block;margin:6px 0;font-weight:400}article details p{line-height:1.55;color:#ccdced}.threat{background:#0b192c;padding:14px;border-radius:10px;margin-bottom:16px}.threat strong,.threat small{display:block;margin:8px 0}.threat strong{font-size:21px}.threat .reason{border-top:1px solid #37526c;padding-top:12px;margin:6px 0}.reason p{line-height:1.55;color:#d4e4f4}.threat div:not(.reason){display:flex;gap:4px}.threat span{flex:1;background:#263a51;text-align:center;padding:6px 0;border-radius:4px}.threat .selected{background:#ffcf77;color:#112037;font-weight:bold}
-.tools,.sweden{display:grid;gap:14px;align-items:start}
-.tools{margin-bottom:14px}
-.tools details{margin:0}
-.tools button{margin:3px 0}
-.sweden>h2{grid-column:1/-1;margin:0}
-.sweden>div{min-width:0}
-.sweden details{padding:4px 12px;margin:0 0 10px}
-.sweden details details{margin:6px 0}
-.sweden .threat{margin-top:0}
-.threat section p{color:#d4e4f4;line-height:1.5;margin:8px 0}
-.threat section{border-top:1px solid #37526c;padding-top:12px}
-header #status{margin:5px 0}
-@media(min-width:820px){
-.tools,.sweden{grid-template-columns:repeat(2,minmax(0,1fr))}
-.sweden{gap:20px}
-header{display:grid;grid-template-columns:1fr auto;align-items:center}
-header small{grid-column:1/-1}
-}
-@media(max-width:540px){
-main,header{padding:12px}
-article{padding:12px}
-nav{flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px;margin-bottom:8px}
-nav button{white-space:nowrap;min-height:44px}
-}
-
-#nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;overflow:visible}
-#nav button,#topicMenu{font:inherit;min-height:44px;padding:8px 12px}
-#nav label{display:flex;gap:10px;align-items:center;color:#b5ccdf}
-#topicMenu{border-radius:8px;min-width:0;max-width:100%;flex:1}
-#cards{scroll-margin-top:12px}
-#cards:focus{outline:none}
-.publisher{font-size:14px;color:#99c9e8}
-.story{border-top:1px solid #34516e;margin:12px 0;padding-top:12px;line-height:1.45;max-width:78ch}
-.story small{display:block;margin-bottom:4px}
-.story a{font-weight:600}
-@media(max-width:700px){
-#nav{display:grid;grid-template-columns:1fr 1.8fr}
-#nav label{grid-column:1/-1;min-width:0;font-size:14px}
-#nav button{white-space:normal;font-size:14px;padding:6px}
-#topicMenu{width:0;font-size:16px}
-}
-</style><link rel="stylesheet" href="ui.css"><header><h1><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2"><circle cx="24" cy="24" r="16"/><ellipse cx="24" cy="24" rx="24" ry="7" transform="rotate(-32 24 24)"/><circle cx="41" cy="11" r="3" fill="currentColor"/></svg>AiSpheria <span>Intelligence</span></h1><small>V1.16</small></header><main><div id="storageWarning" class="error" role="alert"></div><div class="tools"><details><summary>⚙ Inställningar · observationsplats</summary><p id="placeStatus"></p><form id="placeForm"><label for="placeQuery">Sök ort</label> <input id="placeQuery" required minlength="2" placeholder="Exempel: Stockholm"><button type="submit">Sök</button></form><div id="placeResults"></div><button id="resetPlace">Återställ till arkivort</button><p>Valet sparas på denna enhet. Lokala värden hämtas direkt från Open-Meteo. GitHubs historik fortsätter separat för Heby.</p></details><details><summary>Historik · lokal lagring och filer</summary><p id="storageStatus" role="status">Läser lokal lagring…</p><details id="dayArchive"><summary>Offentliga dagsarkiv från GitHub</summary><p>Välj ett dygn i svensk tid. Dagens fil fylls på vid varje insamling. Öppna den sparade filen via Importera JSON.</p><div id="dayFiles"></div></details><p id="runInfo"></p><a href="https://github.com/Astraltrance/AiSpheria-Intelligence/actions/workflows/collect.yml" target="_blank" rel="noopener">Kontrollera GitHub Actions</a><p id="protection" role="status"></p><button id="exportJson">Spara säkerhetskopia (JSON)</button> <button id="exportCsv">Exportera CSV</button> <button id="persistArchive">Begär extra rensningsskydd</button><p><label>Importera JSON <input type="file" id="importJson" accept=".json,application/json"></label></p><p id="importStatus" role="status"></p><p>Spara en privat JSON-kopia i Filer på telefonen. Återställ med Importera JSON. GitHubs arkiv innehåller inte dina egna orter.</p></details></div><nav id="nav" aria-label="Områden"></nav><label>Historik <select id="range"><option>7</option><option>30</option><option>90</option><option>365</option></select> dagar</label><details class="sync"><summary id="note"></summary><p id="status">Läser data…</p></details><section class="grid" id="cards" tabindex="-1"></section></main><footer>Informationscentral – ersätter inte officiella varningssystem. Ingen AI används.</footer><script src="app.js?v=1.16"></script></html>
+<!doctype html><html lang="sv" data-theme="dark"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#06080B"><link rel="manifest" href="manifest.json"><title>AiSpheria Intelligence</title>
+<script>try{const t=localStorage.getItem('ais-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(localStorage.getItem('ais-motion')==='off')document.documentElement.dataset.motion='off'}catch{}</script>
+<link rel="stylesheet" href="ui.css?v=2.0b1">
+<a class="skip" href="#cards">Hoppa till innehållet</a>
+<svg class="defs" aria-hidden="true" focusable="false"><defs><pattern id="hatchO" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-45)"><line x1="1" y1="0" x2="1" y2="7"/></pattern><marker id="arr" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 1.5 L10 5 L0 8.5 Z"/></marker></defs></svg>
+<header class="titleblock reg">
+  <div class="tb-brand">
+    <svg class="logo" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="24" cy="24" r="16"/><ellipse cx="24" cy="24" rx="24" ry="7" transform="rotate(-32 24 24)"/><circle cx="41" cy="11" r="3" fill="currentColor"/></svg>
+    <div><p class="kicker">AiSpheria · Global Observatory</p><h1>AiSpheria <span>Intelligence</span></h1></div>
+  </div>
+  <dl class="tb-cells">
+    <div><dt>Version</dt><dd>V2.0 beta 1</dd></div>
+    <div><dt>Insamling</dt><dd id="tbTime">–</dd></div>
+    <div><dt>Ort</dt><dd id="tbPlace">Heby</dd></div>
+    <div class="tb-ctl"><dt>Visning</dt><dd><button id="themeToggle" type="button" aria-pressed="false">Ljust tema</button> <button id="motionToggle" type="button" aria-pressed="true">Rörelse</button></dd></div>
+  </dl>
+</header>
+<div class="shell">
+<aside class="side"><nav id="nav" aria-label="Områden"></nav></aside>
+<main>
+<div id="storageWarning" class="error" role="alert"></div>
+<div class="tools"><details><summary>⚙ Inställningar · observationsplats</summary><p id="placeStatus"></p><form id="placeForm"><label for="placeQuery">Sök ort</label> <input id="placeQuery" required minlength="2" placeholder="Exempel: Stockholm"><button type="submit">Sök</button></form><div id="placeResults"></div><button id="resetPlace">Återställ till arkivort</button><p>Valet sparas på denna enhet. Lokala värden hämtas direkt från Open-Meteo. GitHubs historik fortsätter separat för Heby.</p></details><details><summary>Historik · lokal lagring och filer</summary><p id="storageStatus" role="status">Läser lokal lagring…</p><details id="dayArchive"><summary>Offentliga dagsarkiv från GitHub</summary><p>Välj ett dygn i svensk tid. Dagens fil fylls på vid varje insamling. Öppna den sparade filen via Importera JSON.</p><div id="dayFiles"></div></details><p id="runInfo"></p><a href="https://github.com/Astraltrance/AiSpheria-Intelligence/actions/workflows/collect.yml" target="_blank" rel="noopener">Kontrollera GitHub Actions</a><p id="protection" role="status"></p><button id="exportJson">Spara säkerhetskopia (JSON)</button> <button id="exportCsv">Exportera CSV</button> <button id="persistArchive">Begär extra rensningsskydd</button><p><label>Importera JSON <input type="file" id="importJson" accept=".json,application/json"></label></p><p id="importStatus" role="status"></p><p>Spara en privat JSON-kopia i Filer på telefonen. Återställ med Importera JSON. GitHubs arkiv innehåller inte dina egna orter.</p></details></div>
+<div class="bar"><label>Historik <select id="range"><option>7</option><option>30</option><option>90</option><option>365</option></select> dagar</label><details class="sync"><summary id="note"></summary><p id="status">Läser data…</p></details></div>
+<section id="cards" tabindex="-1" aria-live="off"></section>
+</main>
+</div>
+<footer><span class="mono">ANM.</span> Informationscentral – ersätter inte officiella varningssystem. Ingen AI används. Kartdata: Natural Earth (fri användning) via world-atlas (ISC).</footer><script src="app.js?v=2.0b1"></script></html>

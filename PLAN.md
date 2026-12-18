@@ -30,6 +30,25 @@ Användarens godkända inriktning 2026-12-17: AiSpheria Global Observatory. Skä
 - [ ] Behåll GitHub Pages/Actions, svensk text, Androidstöd och lokal lagring; ingen AI, egen server, Google Drive eller obligatorisk betaltjänst. Nya kart-/bildkällor ska ha dokumenterad licens och rimlig reservvy.
 - [ ] Designgodkännande och fungerande regressionstester krävs innan 2.0 markeras färdig. Befintliga drift- och källproblem följs upp parallellt.
 
+## 2.0 beta 1 – Orbital ritning (förhandsvisning i gren, ej publicerad)
+
+Användaren valde designriktningen S4 · Orbital ritning med vinden som symmetrisk cell (skisser på claude.ai-designytan, 2026-12-18). Korta animeringar (under 1 s) vid ny mätning godkändes; inget får vara i gång hela tiden.
+
+Infört i grenen:
+- Designsystem i ui.css: färgtokens, mörkt tema (ritning) och ljust tema (papper), en signalfärg för nu, luckor, fel och gränser, monospace och smal rubrikstil, registreringsmärken och fokusmarkering. Tema och rörelse väljs i ritningshuvudet och sparas lokalt.
+- Grupperad sidomeny med statusmarkör per område från 1000 px; på mobil knappar och väljare som tidigare.
+- Översikt med numrerade sektioner: temperatur som 24-timmars urtavla med luckor, avläsning med linjaler, datablad med trendlinjer, vind som symmetrisk cell, Kp-skala, Sveriges lägesbild, nyhetsurval, jordbävningar på världskarta med synkroniserad lista och katalog över alla 18 områden.
+- Modulvyer: modulspecifik huvudbild för väder, rymdväder, luftkvalitet, energi, astronomi och jordbävningar. Alla mätvärden har diagram med tids- och värdeaxel, enhet, luckor, mätpunkter samt avläsning med pekare och piltangenter. Diagrammen ritas i verklig bredd så att texten är läsbar på mobil utan sidscroll.
+- Korta animeringar vid ny insamling. Stängs av med knappen eller systemets minskade rörelse.
+
+Verifierat lokalt: enhetstester, node --check, git diff --check, scripts/check_115.py och scripts/check_p0.py med Chromium. Skärmbilder vid 320, 360, 768, 1440 och 1920 px i mörkt och ljust tema utan horisontell rullning eller sidfel. Diagramtext mätt i översikt, väder, rymdväder, luftkvalitet och energi vid 320, 360, 768, 1000, 1100, 1250 och 1440 px: ingen under 10,5 px. Avläsning med tryck testad i emulerad Android-telefon.
+
+Kodgranskning av underagent gav bland annat dessa rättelser: avläsning med finger, helt tomt dygn som lucka i urtavlan, saknade värden visas som saknade (inte som "Bra" eller "Under stormgränsen"), urtavlans luckgräns följer diagrammens regel, kartan laddas om efter fel när nätet kommer tillbaka, ogiltig magnitud filtreras, negativa elpriser, 44 px menyknappar, status för skärmläsare i text och aria-current, tydligare axlar, uppdateringsblink under 1 s och textstorlek styrd av ytans bredd (container queries). aurora.webp används inte längre av sidan men ligger kvar tills vidare.
+
+Efter granskning av skärmbilder: kompaktare ritningshuvud på mobil (versionsrutan döljs under 600 px, tema och rörelse på egen rad), inställningar och historik flyttas under korten på mobil så att data syns på första skärmen, sektionsstatus på en rad. På bred skärm har Kp-skalan hel bredd och vinden står i par med nyhetsurvalet med lika höga ramar, så att rutnätet saknar tomma fält. Kontrollerat utan sidscroll vid 300, 320, 360 och 412 px.
+
+Kvar före 2.0: användarens godkännande av den riktiga appen, 200 % zoom, skärmläsare, kontrastmätning, Sverigekarta, prognos och nederbörd i väder, Data Explorer, sparad ordning på översikten samt regressionstester för de nya vyerna. Kraven D1–D4 ovan markeras inte som klara förrän detta är gjort.
+
 ## 1.16 – Ny översikt
 
 Kontrollera fyra mätkort, nyhetsurval och källstatus på mobil och dator. Testa områdesval i Sveriges lägesbild med VMA och poster utan område.

@@ -55,3 +55,11 @@ Om en nyare lägesbild saknar en tidigare sparad modul behålls modulens ursprun
 ## Översikt 1.16
 
 Kurvor visar upp till 24 mätningar per källa. Skillnaden avser föregående tillgängliga mätning. Områdesvalet matchar källans exakta benämning hos SMHI och Polisen. Havsområden och län kan därför vara separata val. VMA och poster utan område undantas. Norrskensbilden är en genererad illustration, ingen observation.
+
+## Karta och visualisering i 2.0 beta 1
+
+- Världskartan för jordbävningar bygger på [Natural Earth](https://www.naturalearthdata.com/) 1:110m (fri användning) i [world-atlas 2.0.2](https://github.com/topojson/world-atlas) (ISC-licens). Filen geo/land-110m.json skapas med `python scripts/build_land.py <land-110m.json>` och lagras i repot, så appen hämtar inget kartbibliotek eller externa kartrutor. Projektionen är ekvirektangulär. Om filen inte kan läsas visas koordinatnät utan kustlinjer och ett felmeddelande.
+- Endast källans koordinater ritas. USGS-punkterna saknar tidsstämpel i insamlingen, därför visas bara magnitud och plats.
+- Diagram ritar bara insamlade mätningar. Ett uppehåll längre än 1,6 gånger normalt mätsteg och minst 90 minuter visas som lucka (orange skraffering). Inget interpoleras.
+- Vinden visas som en symmetrisk cell eftersom insamlingen bara har vindstyrka. Ingen riktning ritas.
+- Luftkvaliteten placeras på Open-Meteos europeiska indexgränser 20, 40, 60, 80 och 100.

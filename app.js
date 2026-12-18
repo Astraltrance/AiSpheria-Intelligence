@@ -1,15 +1,5 @@
 const fmt=t=>t&&Number.isFinite(Date.parse(t))?new Intl.DateTimeFormat('sv-SE',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Stockholm'}).format(new Date(t)):'Okänd tid';
-const modules={weather:'Väder',solar:'Rymdväder',solarwind:'Solvind',security:'Sveriges lägesbild',disasters:'Jordbävningar',globalhazards:'Globala naturhändelser',astronomy:'Astronomi',climate:'Klimat',energy:'Energi',environment:'Strålning och miljö',geopolitics:'Geopolitik',cyber:'Cybersäkerhet',hydrology:'Hydrologi',health:'Smittspridning',economy:'Ekonomi',satellites:'Satelliter',science:'Vetenskap',transport:'Infrastruktur'};let current={},history=[],active='all',localData={},place=null;try{place=JSON.parse(localStorage.getItem('ais-place')||'null')}catch{};const localIds=['weather','astronomy','environment','hydrology','climate'];const $=id=>document.getElementById(id);function el(tag,text,parent){let e=document.createElement(tag);e.textContent=text;parent.append(e);return e}function map(points,a){
- if(!points?.length)return;
- el('h3','Jordbävningar · geografisk översikt',a);
- const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 360 180');svg.setAttribute('role','img');svg.setAttribute('aria-label','Jordbävningar efter latitud och longitud');svg.style.height='auto';
- function shape(tag,attrs){const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);svg.append(n);return n}
- shape('rect',{width:360,height:180,fill:'#0b1424'});
- for(let x=0;x<=360;x+=30)shape('line',{x1:x,x2:x,y1:0,y2:180,stroke:'#29415b'});
- for(let y=0;y<=180;y+=30)shape('line',{x1:0,x2:360,y1:y,y2:y,stroke:'#29415b'});
- for(const p of points){let c=shape('circle',{cx:p.lon+180,cy:90-p.lat,r:Math.max(3,p.mag-1),fill:'#ffb38a',stroke:'#fff','stroke-width':0.5,tabindex:0});let title=document.createElementNS(ns,'title');title.textContent='M '+p.mag+' · '+p.place;c.append(title);c.addEventListener('click',()=>detail.textContent='M '+p.mag+' · '+p.place);c.addEventListener('focus',()=>detail.textContent='M '+p.mag+' · '+p.place)}
- a.append(svg);let detail=el('small','Tryck på en punkt för plats och magnitud. Koordinatnät utan kustlinjer.',a);
-}
+const modules={weather:'Väder',solar:'Rymdväder',solarwind:'Solvind',security:'Sveriges lägesbild',disasters:'Jordbävningar',globalhazards:'Globala naturhändelser',astronomy:'Astronomi',climate:'Klimat',energy:'Energi',environment:'Strålning och miljö',geopolitics:'Geopolitik',cyber:'Cybersäkerhet',hydrology:'Hydrologi',health:'Smittspridning',economy:'Ekonomi',satellites:'Satelliter',science:'Vetenskap',transport:'Infrastruktur'};let current={},history=[],active='all',localData={},place=null;try{place=JSON.parse(localStorage.getItem('ais-place')||'null')}catch{};const localIds=['weather','astronomy','environment','hydrology','climate'];const $=id=>document.getElementById(id);function el(tag,text,parent){let e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
 let region=''
 function regionMenu(sources,card){
   const areas=new Set(sources.filter(f=>['Polisen','SMHI'].includes(f.name))
@@ -24,73 +14,6 @@ function regionMenu(sources,card){
   menu.value=region
   menu.onchange=()=>{region=menu.value;redraw();$('areas')?.focus()}
   el('small','Endast områden i urvalet. VMA och poster utan område visas alltid.',card)
-}
-function overview(){
-  const root=$('cards')
-  const hero=el('section','',root)
-  hero.className='hero'
-  el('b','SVERIGE   /   OMVÄRLD   /   RYMD',hero)
-  el('h2','Läget just nu',hero)
-  el('p',(archiveCurrent?.imported?'Importerad kopia': 'Senaste insamling')+' · '+fmt(archiveCurrent?.time),hero)
-  const strip=el('div','',root)
-  strip.className='strip'
-  for(const [id,title,key,unit] of [
-    ['weather',place?.name||'Heby','Temperatur °C','°C'],
-    ['solar','Kp-index','Kp-index',''],
-    ['solarwind','Solvind','Solvind km/s','km/s'],
-    ['energy','Elpris SE3','Spotpris SE3 kr/kWh','kr/kWh']
-  ]){
-    const local=place&&id==='weather'
-    const d=local?localData[id]:current[id]
-    const tile=el('button','',strip)
-    tile.onclick=()=>navigate(id)
-    el('span',title,tile)
-    const v=d?.metrics?.[key]
-    const number=n=>n.toLocaleString('sv-SE',{maximumFractionDigits:2})
-    el('strong',Number.isFinite(v)?number(v):'—',tile).append(el('small',unit,document.createDocumentFragment()))
-    const rows=(local?localHistory():history).map(h=>h.data?.[id])
-      .filter(x=>Number.isFinite(x?.metrics?.[key])&&Date.parse(x.time)<Date.parse(d?.time)).slice(-23)
-    let change=''
-    if(rows.length&&Number.isFinite(v)){
-      const delta=v-rows.at(-1).metrics[key]
-      change=(delta>0?'+':'')+number(delta)+' sedan '+fmt(rows.at(-1).time).slice(5)
-      const points=[...rows,d].map(x=>[Date.parse(x.time),x.metrics[key]])
-      const values=points.map(p=>p[1]),min=Math.min(...values),max=Math.max(...values)
-      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
-      svg.setAttribute('viewBox','0 0 200 34')
-      svg.setAttribute('preserveAspectRatio','none')
-      svg.setAttribute('aria-hidden','true')
-      const line=document.createElementNS(svg.namespaceURI,'polyline')
-      line.setAttribute('points',points.map(([t,y])=>[1+198*(t-points[0][0])/(points.at(-1)[0]-points[0][0]),max===min?17:31-28*(y-min)/(max-min)].join(',')).join(' '))
-      svg.append(line)
-      tile.append(svg)
-    }
-    const state=moduleState(id)
-    el('small',state==='aktuella'?change||fmt(d.time):state+' · '+fmt(d?.time),tile).className=state==='aktuella'?'':'error'
-  }
-  const split=el('div','',root)
-  split.className='split'
-  const security=el('article','',split)
-  el('h2',modules.security,security)
-  sverige(current.security,security)
-  const news=el('article','',split)
-  el('h2','Nyhetsurval',news)
-  for(const id of ['geopolitics','science','health','transport']){
-    const d=current[id]
-    el('button',modules[id],news).onclick=()=>navigate(id)
-    if(moduleState(id)!=='aktuella') el('small',moduleState(id),news).className='error'
-    topicEntries({entries:d?.entries?.slice(0,2)},news,id)
-  }
-  const directory=el('article','',root)
-  el('h2','Alla områden och datastatus',directory)
-  const list=el('div','',directory)
-  list.className='directory'
-  for(const id of enabled){
-    const button=el('button',modules[id],list)
-    const d=place&&localIds.includes(id)?localData[id]:current[id]
-    el('small',moduleState(id)+' · '+fmt(d?.time),button)
-    button.onclick=()=>navigate(id)
-  }
 }
 function sverige(d, card) {
   const age = stamp => Date.now()-Date.parse(stamp)
@@ -246,12 +169,380 @@ function sverige(d, card) {
   if(!sources.length) for(const item of d?.items||[]) el('p',item,card)
 }
 
+function topicEntries(d,a,id){
+  const entries=d.entries||[]
+  const overview=active==='all'
+  if(d.label) el('p',d.label,a).className='publisher'
+  for(const row of entries.slice(0,overview?2:entries.length)){
+    const section=el('section','',a)
+    section.className='story'
+    if(row.time) el('small',[row.category,fmt(row.time)].filter(Boolean).join(' · '),section)
+    if(row.url&&/^https:\/\//i.test(row.url)){
+      const anchor=el('a',row.title,section)
+      anchor.href=row.url
+      anchor.target='_blank'
+      anchor.rel='noopener noreferrer'
+      if(id!=='transport') anchor.lang='en'
+    }else el('b',row.title,section)
+    if(row.text&&!overview) el('p',row.text,section)
+  }
+  if(overview&&entries.length>2) el('button','Visa alla '+entries.length+' notiser',a).onclick=()=>navigate(id)
+}
+/* ---- 2.0 · Orbital ritning: ritverktyg ---- */
+const NS='http://www.w3.org/2000/svg'
+function svgEl(tag,attrs,parent){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs||{}))n.setAttribute(k,v);if(parent)parent.append(n);return n}
+function svgText(parent,x,y,text,attrs){const t=svgEl('text',{x,y,...attrs},parent);t.textContent=text;return t}
+const num=(v,d=2)=>Number.isFinite(v)?v.toLocaleString('sv-SE',{maximumFractionDigits:d}):'—'
+const r1=v=>Math.round(v*10)/10
+const TAU=Math.PI*2
+const polar=(cx,cy,r,a)=>[r1(cx+r*Math.sin(a)),r1(cy-r*Math.cos(a))]
+const clockFmt=new Intl.DateTimeFormat('sv-SE',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'Europe/Stockholm'})
+const dayFmt=new Intl.DateTimeFormat('sv-SE',{day:'numeric',month:'short',timeZone:'Europe/Stockholm'})
+const partsFmt=new Intl.DateTimeFormat('sv-SE',{hour:'numeric',minute:'numeric',hourCycle:'h23',timeZone:'Europe/Stockholm'})
+function localHM(t){const p=partsFmt.formatToParts(new Date(t));return [Number(p.find(x=>x.type==='hour').value),Number(p.find(x=>x.type==='minute').value)]}
+const clock=t=>clockFmt.format(new Date(t))
+const ft=t=>fmt(new Date(t).toISOString())
+const day=t=>dayFmt.format(new Date(t)).replace('.','')
+const units=['kr/kWh','µg/m³','m³/m³','km/h','km/s','cm⁻³','°C','hPa','min','mm','km','%','K']
+function splitKey(key){
+  for(const u of units) if(key.endsWith(' '+u)) return [key.slice(0,-u.length-1),u]
+  if(key.endsWith(' timmar')) return [key.slice(0,-7),'h']
+  return [key,'']
+}
+const dataFor=id=>place&&localIds.includes(id)?localData[id]:current[id]
+const rowsFor=id=>place&&localIds.includes(id)?localHistory():history
+const metric=(id,key)=>{const v=dataFor(id)?.metrics?.[key];return typeof v==='number'&&Number.isFinite(v)?v:null}
+// Verkliga mätningar ur historiken. Samma mättid räknas en gång; inget fylls i.
+function series(id,key,days){
+  const cutoff=Date.now()-days*86400000,seen=new Map()
+  for(const h of rowsFor(id)){
+    const d=h.data?.[id],v=d?.metrics?.[key],t=Date.parse(d?.time||h.time)
+    if(typeof v==='number'&&Number.isFinite(v)&&Number.isFinite(t)&&t>=cutoff) seen.set(Math.round(t/60000),{t,v})
+  }
+  const d=dataFor(id),v=d?.metrics?.[key],t=Date.parse(d?.time)
+  if(!d?.error&&typeof v==='number'&&Number.isFinite(v)&&Number.isFinite(t)&&t>=cutoff) seen.set(Math.round(t/60000),{t,v})
+  return [...seen.values()].sort((a,b)=>a.t-b.t)
+}
+// Lucka = uppehåll längre än 1,6 gånger normalt mätsteg och minst 90 minuter.
+function gapLimit(pts){
+  const steps=pts.slice(1).map((p,i)=>p.t-pts[i].t).sort((a,b)=>a-b)
+  const median=steps.length?steps[Math.floor(steps.length/2)]:3600000
+  return Math.max(median*1.6,5400000)
+}
+function niceTicks(lo,hi,n){
+  const raw=(hi-lo)/n,mag=10**Math.floor(Math.log10(raw)),f=raw/mag
+  const step=(f<1.5?1:f<3?2:f<7?5:10)*mag,out=[]
+  for(let v=Math.ceil(lo/step)*step;v<=hi+step*1e-9;v+=step) out.push(Math.abs(v)<step*1e-9?0:v)
+  return {out,dec:Math.max(0,-Math.floor(Math.log10(step)+1e-9))}
+}
+let secNo=0,chartId=0
+function sec(parent,o){
+  const s=el(o.tag||'section','',parent)
+  s.className='sec reg'+(o.wide?' wide':'')
+  const h=el('div','',s);h.className='sec-h'
+  el('div','§'+String(++secNo).padStart(2,'0'),h).className='sec-no'
+  const t=el('div','',h);t.className='sec-t'
+  if(o.kicker) el('p',o.kicker,t).className='kicker'
+  el(o.level||'h2',o.title,t)
+  if(o.meta?.length){
+    const m=el('div','',h);m.className='sec-m'
+    o.meta.forEach((x,i)=>{if(i)m.append(document.createElement('br'));const span=el('span',x.text??x,m);if(x.error)span.className='error'})
+  }
+  const b=el('div','',s);b.className='sec-b'
+  return b
+}
+function note(parent,text){el('p',text,parent).className='anm'}
+function stateMeta(id){
+  const d=dataFor(id),state=moduleState(id)
+  return [{text:'Status '+state,error:state!=='aktuella'},d?.time?fmt(d.time):'Ingen hämtning']
+}
+function widthOf(parent){const c=getComputedStyle(parent),w=parent.clientWidth-parseFloat(c.paddingLeft||0)-parseFloat(c.paddingRight||0);return Math.max(220,Math.min(1200,Math.round(w)||320))}
+
+/* Linjediagram med tidsaxel, värdeaxel, luckor och avläsning */
+function lineChart(parent,o){
+  const pts=o.pts,unit=o.unit||'',dec=o.dec??2
+  if(!pts.length){el('p','Ingen mätning i vald period.',parent).className='status';return}
+  if(pts.length===1){el('p','1 mätning · '+ft(pts[0].t)+'. Kurvan visas efter nästa mätning.',parent).className='status';return}
+  const W=widthOf(parent),H=o.H||(W<520?180:220)
+  let lo=Math.min(...pts.map(p=>p.v)),hi=Math.max(...pts.map(p=>p.v))
+  const flat=hi===lo
+  if(flat){const pad=Math.abs(lo)*0.1||1;lo-=pad;hi+=pad}else{const pad=(hi-lo)*0.12;lo-=pad;hi+=pad}
+  const {out:yt,dec:yd}=niceTicks(lo,hi,W<520?3:4)
+  lo=Math.min(lo,yt[0]);hi=Math.max(hi,yt.at(-1))
+  const yl=yt.map(v=>v.toLocaleString('sv-SE',{minimumFractionDigits:yd,maximumFractionDigits:yd}))
+  const L=Math.max(...yl.map(s=>s.length))*7.2+14,R=14,T=22,B=34
+  const t0=pts[0].t,t1=pts.at(-1).t
+  const X=t=>L+(W-L-R)*(t-t0)/(t1-t0),Y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo))
+  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,class:'chart',tabindex:0,role:'img',
+    'aria-label':(o.label||'Diagram')+'. '+pts.length+' mätningar från '+ft(t0)+' till '+ft(t1)+'. Lägst '+num(Math.min(...pts.map(p=>p.v)),dec)+' och högst '+num(Math.max(...pts.map(p=>p.v)),dec)+' '+unit+'. Piltangenter läser av mätpunkter.'},parent)
+  yt.forEach((v,i)=>{svgEl('line',{x1:L,x2:W-R,y1:r1(Y(v)),y2:r1(Y(v)),class:'gl'},svg);svgText(svg,L-8,r1(Y(v)+4),yl[i],{'text-anchor':'end','font-size':11.5})})
+  svgEl('line',{x1:L,x2:L,y1:T,y2:H-B,class:'ax'},svg)
+  svgEl('line',{x1:L,x2:W-R,y1:H-B,y2:H-B,class:'ax'},svg)
+  if(unit) svgText(svg,4,12,unit,{'font-size':11.5})
+  // Tidsaxel i svensk tid
+  const span=t1-t0,hours=span/3600000
+  const step=hours<=8?1:hours<=20?3:hours<=40?6:hours<=24*10?24:hours<=24*45?24*7:24*30
+  const ticks=[]
+  for(let t=Math.ceil(t0/3600000)*3600000;t<=t1;t+=3600000){
+    const [h]=localHM(t)
+    if(step<24?h%step===0:h===0) ticks.push(t)
+    if(step>=24&&h===0) t+=3600000*20
+  }
+  let shown=ticks
+  if(step>=24){const every=Math.ceil(ticks.length/Math.max(2,Math.floor((W-L-R)/70)));shown=ticks.filter((_,i)=>i%every===0)}
+  else{const every=Math.ceil(ticks.length/Math.max(2,Math.floor((W-L-R)/46)));shown=ticks.filter((_,i)=>i%every===0)}
+  for(const t of shown){
+    const x=r1(X(t))
+    svgEl('line',{x1:x,x2:x,y1:H-B,y2:H-B+5,class:'ax'},svg)
+    svgText(svg,x,H-B+18,step<24?(localHM(t)[0]===0?day(t):clock(t).slice(0,2)):day(t),{'text-anchor':'middle','font-size':11.5})
+  }
+  svgText(svg,W-R,H-3,'svensk tid',{'text-anchor':'end','font-size':11})
+  // Luckor ritas som luckor
+  const limit=gapLimit(pts),segs=[[pts[0]]]
+  for(let i=1;i<pts.length;i++){
+    if(pts[i].t-pts[i-1].t>limit){
+      const a=X(pts[i-1].t),b=X(pts[i].t)
+      svgEl('rect',{x:r1(a+2),y:T,width:r1(Math.max(1,b-a-4)),height:H-T-B,class:'gap'},svg)
+      if(b-a>44) svgText(svg,r1((a+b)/2),T+14,'lucka',{'text-anchor':'middle','font-size':11.5,class:'sigt mask'})
+      segs.push([])
+    }
+    segs.at(-1).push(pts[i])
+  }
+  for(const s of segs){
+    if(s.length>1){
+      const d='M'+s.map(p=>r1(X(p.t))+' '+r1(Y(p.v))).join(' L')
+      svgEl('path',{d:d+` L${r1(X(s.at(-1).t))} ${H-B} L${r1(X(s[0].t))} ${H-B} Z`,class:'ar'},svg)
+      svgEl('path',{d,class:'ln'},svg)
+    }else svgEl('rect',{x:r1(X(s[0].t)-2.5),y:r1(Y(s[0].v)-2.5),width:5,height:5,class:'pt'},svg)
+  }
+  if(pts.length<=60) for(const p of pts) svgEl('rect',{x:r1(X(p.t)-1.5),y:r1(Y(p.v)-1.5),width:3,height:3,class:'pt'},svg)
+  const last=pts.at(-1)
+  svgEl('rect',{x:r1(X(last.t)-4),y:r1(Y(last.v)-4),width:8,height:8,class:'ink'},svg)
+  svgText(svg,r1(X(last.t)-8),r1(Math.max(T+10,Y(last.v)-10)),num(last.v,dec),{'text-anchor':'end','font-size':12.5,class:'ink mask','font-weight':600})
+  if(flat) svgText(svg,L+8,T+12,'oförändrat i perioden',{'font-size':11.5})
+  // Avläsning med pekare och tangentbord
+  const cross=svgEl('g',{visibility:'hidden'},svg)
+  const cl=svgEl('line',{y1:T,y2:H-B,class:'cur'},cross)
+  const cc=svgEl('circle',{r:5,class:'sig','stroke-width':1.6},cross)
+  const out=el('p','',parent);out.className='readout';out.setAttribute('aria-live','polite')
+  let idx=pts.length-1
+  const show=i=>{
+    idx=Math.max(0,Math.min(pts.length-1,i));const p=pts[idx],x=r1(X(p.t))
+    cross.setAttribute('visibility','visible');cl.setAttribute('x1',x);cl.setAttribute('x2',x);cc.setAttribute('cx',x);cc.setAttribute('cy',r1(Y(p.v)))
+    out.textContent=ft(p.t)+' · '+num(p.v,dec)+(unit?' '+unit:'')
+  }
+  const near=e=>{
+    const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width
+    let best=0;pts.forEach((p,i)=>{if(Math.abs(X(p.t)-x)<Math.abs(X(pts[best].t)-x))best=i});show(best)
+  }
+  svg.addEventListener('pointermove',near)
+  svg.addEventListener('pointerdown',near)
+  svg.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){cross.setAttribute('visibility','hidden');out.textContent=''}})
+  svg.addEventListener('keydown',e=>{
+    const k={ArrowLeft:idx-1,ArrowRight:idx+1,Home:0,End:pts.length-1}[e.key]
+    if(k!==undefined){e.preventDefault();show(k)}
+  })
+  svg.addEventListener('blur',()=>{cross.setAttribute('visibility','hidden')})
+  el('p','Mätningar '+pts.length+' · '+ft(t0)+' – '+ft(t1)+(segs.length>1?' · '+(segs.length-1)+(segs.length>2?' luckor':' lucka'):''),parent).className='hint'
+}
+
+/* Kompakt trendlinje för databladet */
+function spark(parent,pts,dec){
+  const W=240,H=46,svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,'aria-hidden':'true',class:'chart'},parent)
+  svgEl('line',{x1:4,x2:W-4,y1:H-12,y2:H-12,class:'ax'},svg)
+  if(pts.length<2){svgText(svg,4,H-18,pts.length?'1 mätning – kurva efter nästa':'Ingen historik',{'font-size':12});return}
+  const lo=Math.min(...pts.map(p=>p.v)),hi=Math.max(...pts.map(p=>p.v)),t0=pts[0].t,t1=pts.at(-1).t
+  const X=t=>6+(W-14)*(t-t0)/(t1-t0),Y=v=>hi===lo?H-22:H-16-(v-lo)/(hi-lo)*(H-30)
+  const limit=gapLimit(pts);let d=''
+  pts.forEach((p,i)=>{
+    if(i&&p.t-pts[i-1].t>limit) svgEl('line',{x1:r1(X(pts[i-1].t)),y1:r1(Y(pts[i-1].v)),x2:r1(X(p.t)),y2:r1(Y(p.v)),class:'sig','stroke-dasharray':'2 3'},svg)
+    d+=(i&&p.t-pts[i-1].t<=limit?' L':' M')+r1(X(p.t))+' '+r1(Y(p.v))
+  })
+  svgEl('path',{d,class:'ln','stroke-width':1.6},svg)
+  const e=pts.at(-1);svgEl('rect',{x:r1(X(e.t)-3),y:r1(Y(e.v)-3),width:6,height:6,class:'ink'},svg)
+  const hours=(Date.now()-t0)/3600000
+  svgText(svg,4,H-1,hours<48?'−'+Math.round(hours)+' h':'−'+Math.round(hours/24)+' d',{'font-size':12})
+  svgText(svg,W-4,H-1,fresh(new Date(e.t).toISOString())?'nu':clock(e.t),{'font-size':12,'text-anchor':'end'})
+  if(hi!==lo){const iM=pts.findIndex(p=>p.v===hi),x=X(pts[iM].t);svgText(svg,x>W/2?x-4:x+4,10,'max '+num(hi,dec),{'font-size':12,'text-anchor':x>W/2?'end':'start'})}
+}
+
+/* §01 Temperatur som urtavla över senaste dygnet */
+function dial(parent,pts,cur){
+  parent.classList.add('cq')
+  const C=300,R0=112,RT=226,now=Date.now(),start=now-86400000
+  const svg=svgEl('svg',{viewBox:'-34 -34 668 668',class:'chart dial',role:'img',
+    'aria-label':'Temperatur senaste dygnet som urtavla med midnatt överst. '+(pts.length?pts.length+' mätningar, lägst '+num(Math.min(...pts.map(p=>p.v)),1)+' och högst '+num(Math.max(...pts.map(p=>p.v)),1)+' grader.':'Inga mätningar.')},parent)
+  const ang=t=>{const [h,m]=localHM(t);return (h+m/60)/24*TAU}
+  const vals=pts.map(p=>p.v).concat(Number.isFinite(cur)?[cur]:[])
+  let lo=vals.length?Math.min(...vals):-1,hi=vals.length?Math.max(...vals):1
+  if(hi-lo<2){const m=(hi+lo)/2;lo=m-1;hi=m+1}
+  const {out:rt}=niceTicks(lo,hi,4);lo=Math.min(lo,rt[0]);hi=Math.max(hi,rt.at(-1))
+  const R=v=>R0+(v-lo)/(hi-lo)*(RT-R0)
+  svgEl('circle',{cx:C,cy:C,r:318,fill:'none',class:'gl'},svg)
+  svgEl('line',{x1:C,x2:C,y1:74,y2:526,class:'gl'},svg);svgEl('line',{x1:74,x2:526,y1:C,y2:C,class:'gl'},svg)
+  svgEl('circle',{cx:C,cy:C,r:RT+22,fill:'none',class:'ax'},svg)
+  for(const v of rt){
+    svgEl('circle',{cx:C,cy:C,r:r1(R(v)),fill:'none',class:v===0?'cur':'gl'},svg)
+    svgText(svg,C+6,r1(C+R(v)+4),(v>0?'+':'')+num(v,1)+'°',{'font-size':14.5,class:'tv mask'})
+  }
+  for(let i=0;i<96;i++){
+    const a=i/96*TAU,L=i%4===0?(i%24===0?16:10):5,p=polar(C,C,RT+22,a),q=polar(C,C,RT+22+L,a)
+    svgEl('line',{x1:p[0],y1:p[1],x2:q[0],y2:q[1],class:i%4===0?'ax':'gl'},svg)
+  }
+  for(let h=0;h<24;h++){
+    const p=polar(C,C,266,h/24*TAU),major=h%6===0
+    svgText(svg,p[0],p[1]+5,String(h).padStart(2,'0'),{'text-anchor':'middle','font-size':major?18:15.5,'font-weight':major?600:400,class:(h%3?'dl dl-m':'dl')+(major?' ink':'')})
+  }
+  // Saknade delar av dygnet = luckor
+  const inside=pts.filter(p=>p.t>=start)
+  const gaps=[],limit=inside.length>1?gapLimit(inside):5400000
+  if(!inside.length) gaps.push([start,now])
+  else{
+    if(inside[0].t-start>limit) gaps.push([start,inside[0].t])
+    inside.slice(1).forEach((p,i)=>{if(p.t-inside[i].t>limit) gaps.push([inside[i].t,p.t])})
+    if(now-inside.at(-1).t>limit) gaps.push([inside.at(-1).t,now])
+  }
+  for(const [a,b] of gaps){
+    const a0=ang(a),a1=a0+Math.min(TAU-1e-3,(b-a)/86400000*TAU)
+    // Ritas i delar om högst en halv varvs båge, så att ett helt tomt dygn också syns
+    const n=Math.ceil((a1-a0)/Math.PI)
+    for(let k=0;k<n;k++){
+      const s0=a0+(a1-a0)*k/n,s1=a0+(a1-a0)*(k+1)/n
+      const p1=polar(C,C,RT,s0),p2=polar(C,C,RT,s1),p3=polar(C,C,R0,s1),p4=polar(C,C,R0,s0)
+      svgEl('path',{d:`M${p1} A${RT} ${RT} 0 0 1 ${p2} L${p3} A${R0} ${R0} 0 0 0 ${p4} Z`,class:'gap'},svg)
+    }
+    if(b-a>7200000){const m=polar(C,C,(R0+RT)/2,(a0+a1)/2);svgText(svg,m[0],m[1]+4,'LUCKA',{'text-anchor':'middle','font-size':15,'font-weight':600,class:'sigt mask d-small'})}
+  }
+  // Kurvan, bruten vid luckor
+  let d=''
+  inside.forEach((p,i)=>{const q=polar(C,C,R(p.v),ang(p.t));d+=(i&&p.t-inside[i-1].t<=limit?' L':' M')+q.join(' ')})
+  if(d) svgEl('path',{d,class:'ln','stroke-width':2.6},svg)
+  for(const p of inside){const q=polar(C,C,R(p.v),ang(p.t));svgEl('rect',{x:q[0]-2,y:q[1]-2,width:4,height:4,class:'pt'},svg)}
+  // Nu-visare
+  const na=ang(now),n1=polar(C,C,R0-8,na),n2=polar(C,C,RT+34,na),nt=polar(C,C,RT+58,na)
+  svgEl('line',{x1:n1[0],y1:n1[1],x2:n2[0],y2:n2[1],class:'sig','stroke-width':2},svg)
+  svgText(svg,nt[0],nt[1]+5,'NU '+clock(now),{'text-anchor':'middle','font-size':15,'font-weight':600,class:'sigt mask d-small'})
+  svgEl('circle',{cx:C,cy:C,r:92,class:'ax',fill:'var(--panel)'},svg)
+  svgText(svg,C,262,'SENASTE',{'text-anchor':'middle','font-size':14,'letter-spacing':2,class:'d-small'})
+  svgText(svg,C,310,Number.isFinite(cur)?(cur>0?'+':'')+num(cur,1)+' °C':'saknas',{'text-anchor':'middle','font-size':34,'font-weight':600,class:'ink pop d-read'})
+}
+
+/* Vind som symmetrisk cell: bara styrka, ingen riktning */
+function windCell(parent,v){
+  parent.classList.add('cq')
+  if(!Number.isFinite(v)){el('p','Vindstyrka saknas.',parent).className='status';return}
+  const top=Math.max(20,Math.ceil(v/5)*5),K=140/top,C=210,rings=[1,2,3,4].map(i=>top/4*i)
+  const svg=svgEl('svg',{viewBox:'0 0 420 470',class:'chart wind',role:'img','aria-label':'Vind '+num(v,1)+' kilometer i timmen, ritad som en symmetrisk cell vars radie är vindstyrkan. Källan levererar ingen riktning.'},parent)
+  svgEl('circle',{cx:C,cy:C,r:156,class:'sig','stroke-width':1.4,'stroke-dasharray':'6 5'},svg)
+  for(const [t,a] of [['N',0],['Ö',90],['S',180],['V',270]]){const p=polar(C,C,182,a*Math.PI/180);svgText(svg,p[0],p[1]+6,t,{'text-anchor':'middle','font-size':16,'font-weight':600,class:'ink mask'})}
+  svgEl('line',{x1:40,x2:380,y1:C,y2:C,class:'gl'},svg);svgEl('line',{x1:C,x2:C,y1:40,y2:380,class:'gl'},svg)
+  for(const r of rings) svgEl('circle',{cx:C,cy:C,r:r1(r*K),fill:'none',class:'ax'},svg)
+  const g=svgEl('g',{class:'grow'},svg),R=v*K
+  for(let i=0;i<36;i++){const p=polar(C,C,R+5,i/36*TAU),q=polar(C,C,R+15,i/36*TAU);svgEl('line',{x1:p[0],y1:p[1],x2:q[0],y2:q[1],stroke:'var(--ink2)','stroke-width':1.2},g)}
+  svgEl('circle',{cx:C,cy:C,r:r1(R),fill:'var(--fill)',stroke:'var(--ink)','stroke-width':2.2},g)
+  svgText(svg,C,214,num(v,1),{'text-anchor':'middle','font-size':30,'font-weight':600,class:'ink mask pop w-big'})
+  svgText(svg,C,234,'km/h',{'text-anchor':'middle','font-size':12,class:'mask'})
+  svgText(svg,C,116,'RIKTNING SAKNAS',{'text-anchor':'middle','font-size':13,'font-weight':600,class:'sigt mask'})
+  const ex=r1(C+R)
+  svgEl('line',{x1:C,x2:C,y1:C+6,y2:446,class:'cur'},svg);svgEl('line',{x1:ex,x2:ex,y1:C+6,y2:432,class:'cur'},svg)
+  svgEl('line',{x1:C+2,x2:ex-2,y1:424,y2:424,stroke:'var(--ink)','marker-start':'url(#arr)','marker-end':'url(#arr)'},svg)
+  svgText(svg,r1(C+R/2),416,'R = '+num(v,1),{'text-anchor':'middle','font-size':12.5,'font-weight':600,class:'ink mask'})
+  svgEl('line',{x1:C,x2:C+140,y1:446,y2:446,class:'ax'},svg)
+  for(const r of [0,...rings]){const x=r1(C+r*K);svgEl('line',{x1:x,x2:x,y1:440,y2:446,class:'ax'},svg);svgText(svg,x,461,num(r,0),{'text-anchor':'middle','font-size':11.5})}
+  svgText(svg,C+150,450,'km/h',{'font-size':11.5})
+}
+
+/* Skala med lika breda band (Kp, luftkvalitet) */
+const bandIndex=(bands,v)=>{const i=bands.findIndex(([a,b])=>v<b);return i<0?bands.length-1:i}
+function bandScale(parent,o){
+  const W=widthOf(parent),H=o.labels&&W>=560?92:66,L=8,Rm=8,bw=(W-L-Rm)/o.bands.length
+  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,class:'chart',role:'img','aria-label':o.aria},parent)
+  const pos=v=>{let i=o.bands.findIndex(([a,b])=>v<b);if(i<0)i=o.bands.length-1;const [a,b]=o.bands[i];return L+bw*(i+Math.min(1,Math.max(0,(v-a)/(b-a))))}
+  o.bands.forEach(([a,b],i)=>{
+    const x=r1(L+bw*i)
+    svgEl('rect',{x,y:22,width:r1(bw),height:22,fill:'var(--ink)','fill-opacity':(0.05+0.4*i/(o.bands.length-1)).toFixed(2),stroke:'var(--line)'},svg)
+    svgText(svg,x,58,num(a,1),{'font-size':11.5,'text-anchor':i?'middle':'start'})
+    if(o.labels&&W>=560) svgText(svg,r1(x+bw/2),80,o.labels[i],{'font-size':11.5,'text-anchor':'middle',class:Number.isFinite(o.value)&&i===bandIndex(o.bands,o.value)?'ink':''})
+  })
+  if(o.limit!=null){const x=r1(pos(o.limit));svgEl('line',{x1:x,x2:x,y1:10,y2:48,class:'sig','stroke-dasharray':'4 3','stroke-width':1.4},svg);svgText(svg,x+4,14,o.limitLabel,{'font-size':11.5,class:'sigt'})}
+  if(Number.isFinite(o.value)){
+    const x=r1(pos(o.value))
+    svgEl('rect',{x:L,y:22,width:r1(Math.max(2,x-L)),height:22,fill:'none',stroke:'var(--ink)','stroke-width':2},svg)
+    svgEl('path',{d:`M${x-6} 12 L${x+6} 12 L${x} 21 Z`,class:'ink'},svg)
+    svgText(svg,o.limit!=null&&Math.abs(x-pos(o.limit))<80?x-8:x+10,14,num(o.value,2),{'font-size':12.5,'font-weight':600,class:'ink',...(o.limit!=null&&Math.abs(x-pos(o.limit))<80?{'text-anchor':'end'}:{})})
+  }
+}
+/* Linjal för ett värde mellan två gränser (luftfuktighet, lufttryck, elpris) */
+function ruler(parent,o){
+  const W=widthOf(parent),H=58,L=10,R=14,X=v=>L+(W-L-R)*(v-o.min)/(o.max-o.min)
+  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,class:'chart',role:'img','aria-label':o.aria},parent)
+  svgEl('line',{x1:L,x2:W-R,y1:30,y2:30,class:'ax','stroke-width':1.4},svg)
+  const {out}=niceTicks(o.min,o.max,W<420?4:8)
+  for(const v of out){const x=r1(X(v));svgEl('line',{x1:x,x2:x,y1:24,y2:30,class:'ax'},svg);svgText(svg,x,48,num(v,2),{'font-size':11.5,'text-anchor':'middle'})}
+  if(o.range){const a=r1(X(o.range[0])),b=r1(X(o.range[1]));svgEl('rect',{x:a,y:27,width:r1(Math.max(2,b-a)),height:6,class:'ink','fill-opacity':.35},svg)}
+  if(o.ref!=null){const x=r1(X(o.ref));svgEl('line',{x1:x,x2:x,y1:14,y2:36,class:'cur'},svg);svgText(svg,x+4,12,o.refLabel,{'font-size':11.5})}
+  if(Number.isFinite(o.value)){const x=r1(X(Math.min(o.max,Math.max(o.min,o.value))));svgEl('line',{x1:L,x2:x,y1:30,y2:30,stroke:'var(--ink)','stroke-width':3},svg);svgEl('path',{d:`M${x-6} 16 L${x+6} 16 L${x} 25 Z`,class:'ink'},svg)}
+}
+/* Dagsljus som band på en 24-timmarsaxel, från soluppgång och solnedgång */
+function daylight(parent,items){
+  const find=label=>{const m=(items||[]).map(String).find(s=>s.startsWith(label))?.match(/(\d{1,2}):(\d{2})/);return m?Number(m[1])+Number(m[2])/60:null}
+  const up=find('Soluppgång'),down=find('Solnedgång')
+  if(up==null||down==null||down<=up) return
+  const W=widthOf(parent),H=60,L=10,R=14,X=h=>L+(W-L-R)*h/24
+  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,class:'chart',role:'img','aria-label':'Dagsljus från soluppgång till solnedgång på en dygnsaxel i lokal tid'},parent)
+  svgEl('line',{x1:L,x2:W-R,y1:40,y2:40,class:'ax'},svg)
+  svgEl('rect',{x:r1(X(up)),y:28,width:r1(X(down)-X(up)),height:10,class:'ink'},svg)
+  svgEl('line',{x1:r1(X(up)),x2:r1(X(down)),y1:16,y2:16,stroke:'var(--ink)','marker-start':'url(#arr)','marker-end':'url(#arr)'},svg)
+  for(const h of [0,6,12,18,24]) svgText(svg,r1(X(h)),56,String(h).padStart(2,'0'),{'font-size':11.5,'text-anchor':h===0?'start':h===24?'end':'middle'})
+  const hm=h=>String(Math.floor(h)).padStart(2,'0')+':'+String(Math.round(h%1*60)).padStart(2,'0')
+  svgText(svg,r1(X(up)-6),12,hm(up),{'font-size':11.5,'text-anchor':'end'});svgText(svg,r1(X(down)+6),12,hm(down),{'font-size':11.5})
+}
+
+/* Jordbävningar på världskarta (Natural Earth), med synkroniserad lista */
+let land=null,landState='väntar'
+async function loadLand(){
+  if(landState!=='väntar') return
+  landState='hämtas'
+  try{
+    const r=await fetch('geo/land-110m.json');if(!r.ok) throw Error()
+    const j=await r.json();if(typeof j.path!=='string'||!/^[MLZ0-9 .\-]+$/.test(j.path)) throw Error()
+    land=j.path;landState='klar'
+  }catch{landState='fel'}
+  redraw()
+}
+window.addEventListener('online',()=>{if(landState==='fel') landState='väntar'})
+function quakeMap(parent,points){
+  const pts=(points||[]).filter(p=>Number.isFinite(p.mag)&&Number.isFinite(p.lon)&&Number.isFinite(p.lat)&&Math.abs(p.lat)<=90&&Math.abs(p.lon)<=180).sort((a,b)=>b.mag-a.mag)
+  const svg=svgEl('svg',{viewBox:'0 0 360 180',class:'map',role:'img','aria-label':'Världskarta med '+pts.length+' jordbävningar M4,5 eller större. Listan under kartan innehåller samma händelser.'},parent)
+  for(let x=0;x<=360;x+=30) svgEl('line',{x1:x,x2:x,y1:0,y2:180,class:'grat'},svg)
+  for(let y=0;y<=180;y+=30) svgEl('line',{x1:0,x2:360,y1:y,y2:y,class:'grat'},svg)
+  if(land) svgEl('path',{d:land,class:'land'},svg)
+  else{loadLand();el('p',landState==='fel'?'Kartan kunde inte läsas. Visar koordinatnät utan kustlinjer.':'Läser kartan…',parent).className='status'}
+  const marks=[],list=el('ol','',parent);list.className='qlist'
+  const pick=i=>{
+    marks.forEach((m,j)=>m.classList.toggle('sel',i===j))
+    list.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
+  }
+  pts.forEach((p,i)=>{
+    const c=svgEl('circle',{cx:r1(p.lon+180),cy:r1(90-p.lat),r:r1(Math.max(1.6,(p.mag-3.5)*1.4)),class:'q',tabindex:-1},svg)
+    const t=svgEl('title',{},c);t.textContent='M '+num(p.mag,1)+' · '+p.place
+    c.addEventListener('click',()=>pick(i));marks.push(c)
+    const b=el('button','',el('li','',list));b.type='button';b.setAttribute('aria-pressed','false')
+    el('span','M '+num(p.mag,1),b).className='code';el('span',String(p.place||'Okänd plats'),b)
+    b.onclick=()=>pick(i)
+  })
+  if(pts.length) pick(0)
+  el('p','Ekvirektangulär karta. Kartdata Natural Earth (fri användning) via world-atlas (ISC). Endast källans koordinater visas.',parent).className='hint'
+}
+
+/* ---- Navigering: sidomeny på bred skärm, väljare på mobil ---- */
 const groups=[
   ['Samhälle och säkerhet',['security','geopolitics','cyber','transport','health','economy','energy']],
   ['Jord och miljö',['weather','climate','environment','hydrology','disasters','globalhazards']],
   ['Rymd och forskning',['astronomy','solar','solarwind','satellites','science']]
 ]
 const enabled=groups.flatMap(([,ids])=>ids)
+const groupOf=id=>groups.find(([,ids])=>ids.includes(id))?.[0]||''
 function navigate(id){
   active=id
   render()
@@ -276,34 +567,196 @@ function navigation(){
       for(const id of ids) el('option',modules[id],section).value=id
     }
     menu.onchange=()=>{active=menu.value;render()}
+    const side=el('div','',nav);side.className='side-list'
+    const home=el('button','Översikt',side);home.className='home';home.dataset.topic='all';home.onclick=()=>navigate('all')
+    let n=0
+    for(const [name,ids] of groups){
+      el('h2',name,side)
+      for(const id of ids){
+        const b=el('button','',side);b.dataset.topic=id;b.onclick=()=>navigate(id)
+        el('span',String(++n).padStart(2,'0'),b).className='code'
+        el('span','',b).className='st'
+        el('span',modules[id],b)
+        el('span','',b).className='sr'
+      }
+    }
   }
   $('topicMenu').value=active
   for(const button of nav.querySelectorAll('button')){
     const selected=button.dataset.topic===active
     button.classList.toggle('active',selected)
-    button.setAttribute('aria-pressed',String(selected))
+    if(button.closest('.side-list')){if(selected)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current')}
+    else button.setAttribute('aria-pressed',String(selected))
+    const st=button.querySelector('.st')
+    if(st){const s=moduleState(button.dataset.topic);st.className='st st-'+s;button.querySelector('.sr').textContent=', data '+s}
   }
 }
-function topicEntries(d,a,id){
-  const entries=d.entries||[]
-  const overview=active==='all'
-  if(d.label) el('p',d.label,a).className='publisher'
-  for(const row of entries.slice(0,overview?2:entries.length)){
-    const section=el('section','',a)
-    section.className='story'
-    if(row.time) el('small',[row.category,fmt(row.time)].filter(Boolean).join(' · '),section)
-    if(row.url&&/^https:\/\//i.test(row.url)){
-      const anchor=el('a',row.title,section)
-      anchor.href=row.url
-      anchor.target='_blank'
-      anchor.rel='noopener noreferrer'
-      if(id!=='transport') anchor.lang='en'
-    }else el('b',row.title,section)
-    if(row.text&&!overview) el('p',row.text,section)
+
+/* ---- Översikt ---- */
+function overview(){
+  const root=$('cards')
+  const w=dataFor('weather'),where=place?.name||'Heby'
+  // §01 temperatur
+  let b=sec(root,{wide:true,kicker:'Temperatur '+where+' · urtavla 24 h',title:'Senaste dygnet',meta:stateMeta('weather')})
+  const cols=el('div','',b);cols.className='cols'
+  const left=el('div','',cols)
+  const temp=series('weather','Temperatur °C',1.05)
+  dial(left,temp,metric('weather','Temperatur °C'))
+  const right=el('div','',cols)
+  const box=(label,value,unit)=>{const x=el('div','',right);x.className='box';x.style.marginBottom='14px';const l=el('div','',x);l.className='lbl';el('span',label,l);el('b',value+(unit?' '+unit:''),l).className='pop';return el('div','',x)}
+  const read=el('div','',right);read.className='box';read.style.marginBottom='14px'
+  const rl=el('div','',read);rl.className='lbl';el('span','Avläsning',rl)
+  const rb=el('div','',read);const rr=el('div','',rb);rr.className='read'
+  const tv=metric('weather','Temperatur °C')
+  el('span',Number.isFinite(tv)?(tv>0?'+':'')+num(tv,1):'—',rr).className='big pop';el('span','°C',rr).className='unit'
+  el('small',w?.time?'Hämtad '+fmt(w.time):'Ingen mätning',rb)
+  const hum=metric('weather','Luftfuktighet %')
+  ruler(box('Luftfuktighet',num(hum,0),'%'),{min:0,max:100,value:hum,aria:'Luftfuktighet '+num(hum,0)+' procent på en skala 0 till 100'})
+  const pr=metric('weather','Lufttryck hPa')
+  ruler(box('Lufttryck',num(pr,1),'hPa'),{min:960,max:1060,value:pr,ref:1013.25,refLabel:'normal 1013,25',aria:'Lufttryck '+num(pr,1)+' hektopascal, normalt 1013,25'})
+  note(b,'Midnatt överst, medsols. Längre ut = varmare. Orange fält = timmar utan mätning, ingen interpolering. Visaren visar nu.')
+  // §02 datablad
+  b=sec(root,{wide:true,kicker:'Kompakta trender · datablad',title:'Nyckeltal',meta:['Klicka för detaljvy']})
+  const sheet=el('div','',b);sheet.className='sheet'
+  let n=0
+  for(const [id,key,label,dec,days] of [
+    ['solar','Kp-index','Kp-index · rymdväder',2,7],
+    ['solarwind','Solvind km/s','Solvind',1,1],
+    ['energy','Spotpris SE3 kr/kWh','Spotpris SE3',2,1],
+    ['environment','Europeiskt luftkvalitetsindex','Luftkvalitetsindex',0,7],
+    ['disasters','Jordbävningar M4,5+ senaste dygnet','Jordbävningar M4,5+ · dygn',0,7],
+    ['economy','EUR/SEK','EUR/SEK',4,7],
+    ['cyber','Kända exploaterade sårbarheter','Exploaterade sårbarheter (CISA)',0,30],
+    ['astronomy','Dagsljus timmar','Dagsljus',2,30]
+  ]){
+    const row=el('button','',sheet);row.className='row';row.onclick=()=>navigate(id)
+    el('span',String(++n).padStart(2,'0'),row).className='code'
+    const lab=el('span',label,row);lab.className='lab'
+    const st=moduleState(id);if(st!=='aktuella') el('small',st,lab).className='error'
+    const v=metric(id,key),[,u]=splitKey(key),val=el('span',num(v,dec),row);val.className='val pop'
+    if(u) el('small',u,val)
+    spark(row,series(id,key,days),dec)
   }
-  if(overview&&entries.length>2) el('button','Visa alla '+entries.length+' notiser',a).onclick=()=>navigate(id)
+  // §03 rymdväder, hel bredd: skalan är vågrät
+  b=sec(root,{wide:true,kicker:'Kp-index · NOAA',title:'Rymdväder',meta:stateMeta('solar')})
+  const kp=metric('solar','Kp-index')
+  bandScale(b,{bands:[0,1,2,3,4,5,6,7,8].map(i=>[i,i+1]),value:kp,limit:5,limitLabel:'storm Kp 5',aria:Number.isFinite(kp)?'Kp-index '+num(kp,2)+' på skalan 0 till 9, stormgräns vid 5':'Kp-index saknas'})
+  el('p',Number.isFinite(kp)?(kp>=5?'Geomagnetisk storm enligt Kp-skalan.':'Under stormgränsen · marginal '+num(5-kp,2)+' enheter.'):'Kp-index saknas.',b).className=kp>=5?'error':'status'
+  const wind=metric('solarwind','Solvind km/s')
+  el('p','Solvind '+num(wind,1)+' km/s · '+((current.solar?.items||[])[0]||''),b).className='hint'
+  // §04 vind, i par med nyhetsurvalet så att kolumnerna fylls
+  b=sec(root,{kicker:'Vind · symmetrisk cell',title:'Vind '+where,meta:['Enhet km/h',{text:'Riktning saknas',error:true}]})
+  windCell(b,metric('weather','Vind km/h'))
+  note(b,'Källan levererar i dag bara styrka. Cellen är symmetrisk: ingen pil hellre än en påhittad riktning. Radien är verklig och läses mot linjalen.')
+  // §05 nyheter
+  b=sec(root,{kicker:'Urval ur flöden',title:'Nyhetsurval'})
+  for(const id of ['geopolitics','science','health','transport']){
+    const d=current[id],t=el('div','',b);t.className='topic'
+    el('button',modules[id],t).onclick=()=>navigate(id)
+    if(moduleState(id)!=='aktuella') el('small',moduleState(id),t).className='error'
+    topicEntries({entries:d?.entries?.slice(0,2)},t,id)
+  }
+  // §06 Sveriges lägesbild
+  b=sec(root,{tag:'article',kicker:'Säpo · Krisinformation · SMHI · Polisen',title:modules.security,meta:stateMeta('security')})
+  sverige(current.security,b)
+  // §07 jordbävningar
+  const q=current.disasters
+  b=sec(root,{wide:true,kicker:'USGS · M4,5+ senaste dygnet',title:'Jordbävningar'+(q?.points?.length?' · '+q.points.length+' st':''),meta:stateMeta('disasters')})
+  if(q?.points?.length) quakeMap(b,q.points); else el('p','Inga koordinater i senaste hämtningen.',b).className='status'
+  // §08 katalog
+  b=sec(root,{wide:true,kicker:'18 områden',title:'Alla områden och datastatus'})
+  const list=el('div','',b);list.className='directory'
+  for(const id of enabled){
+    const button=el('button','',list)
+    el('span','',button).className='st st-'+moduleState(id)
+    el('span',modules[id],button)
+    el('span',', data '+moduleState(id),button).className='sr'
+    el('small',moduleState(id)+' · '+fmt(dataFor(id)?.time),button)
+    button.onclick=()=>navigate(id)
+  }
 }
-function render(){ $('cards').replaceChildren();navigation();$('note').textContent=enabled.length+' aktiva moduler · '+coverage();if(active==='all')return overview();for(const [id,name] of Object.entries(modules)){if(active!=='all'&&active!==id)continue;let a=el('article','',$('cards'));el('h2',name+(localIds.includes(id)?' · '+(place?.name||'Heby (arkiv)'):''),a);let d=place&&localIds.includes(id)?localData[id]:current[id];if(id==='security'){sverige(d,a);continue}if(!d){el('p',enabled.includes(id)?'Uppgifter saknas.':place&&localIds.includes(id)?'Lokala data inväntas.':'Datakälla ännu inte aktiverad.',a);continue}let status=el('small',d.error?'Fel · '+d.error:'Hämtad: '+fmt(d.time),a);status.className=d.error?'error':'ok';if(!d.error&&!fresh(d.time)){status.className='error';status.textContent='Äldre hämtning: '+fmt(d.time)}if(d.error&&d.time)el('p','Senaste lyckade hämtning: '+fmt(d.time),a);if(d.fallback)el('p','Reservkälla används',a);if(d.entries)topicEntries(d,a,id);if(d.source){let l=el('a','Källa',a);l.href=d.source;l.target='_blank';l.rel='noopener noreferrer'}for(const [key,value] of Object.entries(d.metrics||{})){el('p',key,a);el('strong',typeof value==='number'?value.toLocaleString('sv-SE',{maximumFractionDigits:2}):String(value??'Saknas'),a);let cutoff=Date.now()-Number($('range').value)*86400000;let vals=(place&&localIds.includes(id)?localHistory():history).filter(h=>Date.parse(h.time)>=cutoff).map(h=>({t:Date.parse(h.time),v:h.data?.[id]?.metrics?.[key]})).filter(x=>typeof x.v==='number'&&Number.isFinite(x.v));if(vals.length===1)el('small','Historik: 1 mätning, diagram visas efter nästa.',a);if(vals.length>1){let lo=Math.min(...vals.map(x=>x.v)),hi=Math.max(...vals.map(x=>x.v));let svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 300 110');let line=document.createElementNS(svg.namespaceURI,'polyline');line.setAttribute('points',vals.map((x,i)=>`${10+280*(x.t-vals[0].t)/(vals[vals.length-1].t-vals[0].t||1)},${95-80*(x.v-lo)/(hi-lo||1)}`).join(' '));line.setAttribute('stroke','#38bdf8');line.setAttribute('stroke-width','2');line.setAttribute('fill','none');svg.append(line);a.append(svg);el('small',`Min ${lo} · Max ${hi} · ${vals.length} mätningar`,a)}}if(id==='solar'&&typeof d.metrics?.['Kp-index']==='number'){let kp=d.metrics['Kp-index'];let m=el('meter','',a);m.min=0;m.max=9;m.low=4;m.high=5;m.optimum=0;m.value=kp;el('p',kp>=5?'Geomagnetisk storm enligt Kp-skalan':'Under stormgränsen Kp 5',a)}if(id==='disasters')map(d.points,a);for(const item of d.items||[])el('p',item,a)}}$('range').onchange=render;
+
+/* ---- Modulvy ---- */
+function moduleView(id){
+  const root=$('cards'),name=modules[id],d=dataFor(id)
+  const b=sec(root,{tag:'article',wide:true,kicker:groupOf(id)+(localIds.includes(id)?' · '+(place?.name||'Heby (arkiv)'):''),title:name,meta:stateMeta(id)})
+  if(id==='security'){sverige(d,b);return}
+  if(!d){el('p',enabled.includes(id)?'Uppgifter saknas.':place&&localIds.includes(id)?'Lokala data inväntas.':'Datakälla ännu inte aktiverad.',b);return}
+  const status=el('p',d.error?'Fel · '+d.error:'Hämtad '+fmt(d.time),b);status.className=d.error?'status error':'status'
+  if(!d.error&&!fresh(d.time)){status.className='status error';status.textContent='Äldre hämtning · '+fmt(d.time)}
+  if(d.error&&d.time) el('p','Senaste lyckade hämtning: '+fmt(d.time),b)
+  if(d.fallback) el('p','Reservkälla används',b)
+  const days=Number($('range').value)
+  // Modulspecifik huvudbild
+  if(id==='weather'){
+    const cols=el('div','',b);cols.className='cols'
+    dial(el('div','',cols),series(id,'Temperatur °C',1.05),metric(id,'Temperatur °C'))
+    windCell(el('div','',cols),metric(id,'Vind km/h'))
+  }
+  if(id==='solar'){const kp=metric(id,'Kp-index');bandScale(b,{bands:[0,1,2,3,4,5,6,7,8].map(i=>[i,i+1]),value:kp,limit:5,limitLabel:'storm Kp 5',aria:Number.isFinite(kp)?'Kp-index '+num(kp,2)+' på skalan 0 till 9':'Kp-index saknas'});el('p',!Number.isFinite(kp)?'Kp-index saknas':kp>=5?'Geomagnetisk storm enligt Kp-skalan':'Under stormgränsen Kp 5',b).className=Number.isFinite(kp)&&kp<5?'status':'status error'}
+  if(id==='environment'){
+    const aq=metric(id,'Europeiskt luftkvalitetsindex'),labels=['Bra','Ganska bra','Måttlig','Dålig','Mycket dålig','Extremt dålig'],bands=[[0,20],[20,40],[40,60],[60,80],[80,100],[100,150]]
+    const cat=Number.isFinite(aq)?labels[bandIndex(bands,aq)]:null
+    bandScale(b,{bands,labels,value:aq,aria:cat?'Europeiskt luftkvalitetsindex '+num(aq,0)+' i kategorin '+cat:'Europeiskt luftkvalitetsindex saknas'})
+    el('p','Kategori: '+(cat||'saknas')+' · gränser 20, 40, 60, 80, 100 enligt europeiskt index.',b).className=cat?'status':'status error'
+  }
+  if(id==='energy'){const v=metric(id,'Spotpris SE3 kr/kWh'),lo=metric(id,'Dagens lägsta kr/kWh'),hi=metric(id,'Dagens högsta kr/kWh');if([v,lo,hi].every(Number.isFinite))ruler(b,{min:Math.min(0,Math.floor(lo)),max:Math.max(1,Math.ceil(hi)),value:v,range:[lo,hi],aria:'Spotpris '+num(v,2)+' kronor per kilowattimme, dagens spann '+num(lo,2)+' till '+num(hi,2)})}
+  if(id==='astronomy') daylight(b,d.items)
+  if(id==='disasters'&&d.points?.length) quakeMap(b,d.points)
+  if(d.entries) topicEntries(d,b,id)
+  if(d.source&&/^https:\/\//i.test(d.source)){const l=el('a','Källa',b);l.href=d.source;l.target='_blank';l.rel='noopener noreferrer'}
+  for(const [key,value] of Object.entries(d.metrics||{})){
+    const m=el('div','',b);m.className='metric'
+    const [label,unit]=splitKey(key)
+    el('h3',label,m)
+    const r=el('div','',m);r.className='read'
+    el('span',typeof value==='number'?num(value,unit==='kr/kWh'?3:2):String(value??'Saknas'),r).className='big pop'
+    if(unit) el('span',unit,r).className='unit'
+    if(typeof value==='number') lineChart(m,{pts:series(id,key,days),unit,dec:unit==='kr/kWh'?3:2,label:label})
+  }
+  for(const item of d.items||[]) el('p',item,b)
+}
+
+/* ---- Rendering ---- */
+let lastAnim='',lastWidth=0
+function render(){
+  const cards=$('cards')
+  cards.replaceChildren()
+  secNo=0
+  navigation()
+  $('note').textContent=enabled.length+' aktiva moduler · '+coverage()
+  $('tbTime').textContent=archiveCurrent?.time?(archiveCurrent.imported?'Importerad · ':'')+fmt(archiveCurrent.time):'–'
+  $('tbPlace').textContent=place?.name||'Heby'
+  const stamp=archiveCurrent?.time||''
+  if(stamp&&stamp!==lastAnim){
+    lastAnim=stamp
+    cards.classList.add('anim');$('tbTime').classList.add('flash')
+    setTimeout(()=>{cards.classList.remove('anim');$('tbTime').classList.remove('flash')},1000)
+  }
+  lastWidth=cards.clientWidth
+  if(active==='all') return overview()
+  moduleView(active)
+}
+$('range').onchange=render
+let resizeTimer
+window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(Math.abs($('cards').clientWidth-lastWidth)>24) redraw()},200)})
+function setTheme(t){
+  document.documentElement.dataset.theme=t
+  try{localStorage.setItem('ais-theme',t)}catch{}
+  $('themeToggle').setAttribute('aria-pressed',String(t==='light'))
+  document.querySelector('meta[name=theme-color]').content=t==='light'?'#ECEEE9':'#06080B'
+}
+function setMotion(on){
+  if(on) delete document.documentElement.dataset.motion; else document.documentElement.dataset.motion='off'
+  try{localStorage.setItem('ais-motion',on?'on':'off')}catch{}
+  $('motionToggle').setAttribute('aria-pressed',String(on))
+  $('motionToggle').title=matchMedia('(prefers-reduced-motion: reduce)').matches?'Systemet begär minskad rörelse, animeringar visas inte':'Korta animeringar vid ny mätning'
+}
+setTheme(document.documentElement.dataset.theme==='light'?'light':'dark')
+setMotion(document.documentElement.dataset.motion!=='off')
+$('themeToggle').onclick=()=>setTheme(document.documentElement.dataset.theme==='light'?'dark':'light')
+$('motionToggle').onclick=()=>setMotion(document.documentElement.dataset.motion==='off')
+
 
 const fresh = stamp => {
   const age=Date.now()-Date.parse(stamp)
