@@ -47,6 +47,8 @@ Kodgranskning av underagent gav bland annat dessa rättelser: avläsning med fin
 
 Efter granskning av skärmbilder: kompaktare ritningshuvud på mobil (versionsrutan döljs under 600 px, tema och rörelse på egen rad), inställningar och historik flyttas under korten på mobil så att data syns på första skärmen, sektionsstatus på en rad. På bred skärm har Kp-skalan hel bredd och vinden står i par med nyhetsurvalet med lika höga ramar, så att rutnätet saknar tomma fält. Kontrollerat utan sidscroll vid 300, 320, 360 och 412 px.
 
+Publicering 2026-12-18: version, app.js, ui.css och data verifierade på den publika adressen, men geo/land-110m.json gav 404 eftersom Publish Pages kopierar en fast fillista. Då misslyckas installationen av offlinecachen (cache.addAll). Rättat genom att kopiera geo/ och låta arbetsflödet stoppa om någon fil som sw.js förhandshämtar saknas.
+
 Kvar före 2.0: användarens godkännande av den riktiga appen, 200 % zoom, skärmläsare, kontrastmätning, Sverigekarta, prognos och nederbörd i väder, Data Explorer, sparad ordning på översikten samt regressionstester för de nya vyerna. Kraven D1–D4 ovan markeras inte som klara förrän detta är gjort.
 
 ## 1.16 – Ny översikt

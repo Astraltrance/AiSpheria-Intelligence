@@ -23,7 +23,14 @@ jobs:
         with:
           ref: main
       - uses: actions/configure-pages@v5
-      - run: mkdir public && cp index.html privacy.html app.js manifest.json sw.js ui.css aurora.webp icon.svg public/ && cp -r data public/
+      - run: mkdir public && cp index.html privacy.html app.js manifest.json sw.js ui.css aurora.webp icon.svg public/ && cp -r data geo public/
+      - name: Check offline cache files
+        run: |
+          # Varje fil som sw.js förhandshämtar måste finnas, annars misslyckas installationen av offlinecachen
+          for f in $(grep -o "const assets=\[[^]]*\]" sw.js | grep -o "'[^']*'" | tr -d "'" | sed 's/?.*//'); do
+            [ "$f" = "./" ] && continue
+            test -f "public/$f" || { echo "::error::public/$f saknas men förhandshämtas i sw.js"; exit 1; }
+          done
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
