@@ -637,21 +637,18 @@ function overview(){
     if(u) el('small',u,val)
     spark(row,series(id,key,days),dec)
   }
-  // §03 vind
-  b=sec(root,{kicker:'Vind · symmetrisk cell',title:'Vind '+where,meta:['Enhet km/h',{text:'Riktning saknas',error:true}]})
-  windCell(b,metric('weather','Vind km/h'))
-  note(b,'Källan levererar i dag bara styrka. Cellen är symmetrisk: ingen pil hellre än en påhittad riktning. Radien är verklig och läses mot linjalen.')
-  // §04 rymdväder
-  b=sec(root,{kicker:'Kp-index · NOAA',title:'Rymdväder',meta:stateMeta('solar')})
+  // §03 rymdväder, hel bredd: skalan är vågrät
+  b=sec(root,{wide:true,kicker:'Kp-index · NOAA',title:'Rymdväder',meta:stateMeta('solar')})
   const kp=metric('solar','Kp-index')
   bandScale(b,{bands:[0,1,2,3,4,5,6,7,8].map(i=>[i,i+1]),value:kp,limit:5,limitLabel:'storm Kp 5',aria:Number.isFinite(kp)?'Kp-index '+num(kp,2)+' på skalan 0 till 9, stormgräns vid 5':'Kp-index saknas'})
   el('p',Number.isFinite(kp)?(kp>=5?'Geomagnetisk storm enligt Kp-skalan.':'Under stormgränsen · marginal '+num(5-kp,2)+' enheter.'):'Kp-index saknas.',b).className=kp>=5?'error':'status'
   const wind=metric('solarwind','Solvind km/s')
   el('p','Solvind '+num(wind,1)+' km/s · '+((current.solar?.items||[])[0]||''),b).className='hint'
-  // §05 Sveriges lägesbild
-  b=sec(root,{tag:'article',kicker:'Säpo · Krisinformation · SMHI · Polisen',title:modules.security,meta:stateMeta('security')})
-  sverige(current.security,b)
-  // §06 nyheter
+  // §04 vind, i par med nyhetsurvalet så att kolumnerna fylls
+  b=sec(root,{kicker:'Vind · symmetrisk cell',title:'Vind '+where,meta:['Enhet km/h',{text:'Riktning saknas',error:true}]})
+  windCell(b,metric('weather','Vind km/h'))
+  note(b,'Källan levererar i dag bara styrka. Cellen är symmetrisk: ingen pil hellre än en påhittad riktning. Radien är verklig och läses mot linjalen.')
+  // §05 nyheter
   b=sec(root,{kicker:'Urval ur flöden',title:'Nyhetsurval'})
   for(const id of ['geopolitics','science','health','transport']){
     const d=current[id],t=el('div','',b);t.className='topic'
@@ -659,6 +656,9 @@ function overview(){
     if(moduleState(id)!=='aktuella') el('small',moduleState(id),t).className='error'
     topicEntries({entries:d?.entries?.slice(0,2)},t,id)
   }
+  // §06 Sveriges lägesbild
+  b=sec(root,{tag:'article',kicker:'Säpo · Krisinformation · SMHI · Polisen',title:modules.security,meta:stateMeta('security')})
+  sverige(current.security,b)
   // §07 jordbävningar
   const q=current.disasters
   b=sec(root,{wide:true,kicker:'USGS · M4,5+ senaste dygnet',title:'Jordbävningar'+(q?.points?.length?' · '+q.points.length+' st':''),meta:stateMeta('disasters')})

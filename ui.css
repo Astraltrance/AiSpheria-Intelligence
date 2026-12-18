@@ -115,7 +115,7 @@ form{margin-bottom:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 @media(min-width:820px){.tools{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* Sektioner */
-#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:var(--gap);align-items:start}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:var(--gap);align-items:stretch}
 #cards>.wide,#cards>article{grid-column:1/-1}
 .sec{border:1px solid var(--line);background:var(--panel);min-width:0}
 .sec-h{display:flex;flex-wrap:wrap;align-items:stretch;border-bottom:1px solid var(--line)}
@@ -254,7 +254,25 @@ footer{margin:32px clamp(12px,3vw,32px) 24px;padding:14px 18px;border:1px solid 
 @media(max-width:600px){
   .titleblock{margin-top:12px}
   .tb-brand{padding:12px 14px}
-  .tb-cells{border-left:0;border-top:1px solid var(--line);grid-template-columns:1fr 1fr}
+  /* Kompakt ritningshuvud: data ska synas på första skärmen */
+  main{display:flex;flex-direction:column}
+  main>.tools{order:3;margin:var(--gap) 0 0}
+  .sec-m{flex:1 1 100%;border-left:0;border-top:1px solid var(--line2);padding:4px 14px;line-height:1.5}
+  .sec-m br{display:none}
+  .sec-m br+span::before{content:' · '}
+  .tb-brand{padding:10px 12px;gap:10px}
+  .tb-brand .kicker{display:none}
+  .logo{width:28px;height:28px}
+  h1{font-size:clamp(16px,5.6vw,21px);margin:0;white-space:nowrap}
+  .tb-cells{border-left:0;border-top:1px solid var(--line);grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:center}
+  .tb-cells>div{padding:6px 10px;border-bottom:0}
+  .tb-cells dt{font-size:10.5px}
+  .tb-cells dd{font-size:13px}
+  .tb-cells>div:first-child{display:none}
+  .tb-ctl{border-right:0!important;border-top:1px solid var(--line2);padding:6px 10px!important}
+  .tb-ctl dt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .tb-ctl dd{margin:0;gap:4px;flex-wrap:nowrap}
+  .tb-ctl button{flex:1;padding:0 8px;font-size:12px}
   .sec-b{padding:12px 14px 14px}
   .sec-t h2{font-size:20px}
   :root{--gap:20px}
