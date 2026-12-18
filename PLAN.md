@@ -45,6 +45,8 @@ Verifierat lokalt: enhetstester, node --check, git diff --check, scripts/check_1
 
 Kodgranskning av underagent gav bland annat dessa rättelser: avläsning med finger, helt tomt dygn som lucka i urtavlan, saknade värden visas som saknade (inte som "Bra" eller "Under stormgränsen"), urtavlans luckgräns följer diagrammens regel, kartan laddas om efter fel när nätet kommer tillbaka, ogiltig magnitud filtreras, negativa elpriser, 44 px menyknappar, status för skärmläsare i text och aria-current, tydligare axlar, uppdateringsblink under 1 s och textstorlek styrd av ytans bredd (container queries). aurora.webp används inte längre av sidan men ligger kvar tills vidare.
 
+Efter granskning av skärmbilder: kompaktare ritningshuvud på mobil (versionsrutan döljs under 600 px, tema och rörelse på egen rad), inställningar och historik flyttas under korten på mobil så att data syns på första skärmen, sektionsstatus på en rad. På bred skärm har Kp-skalan hel bredd och vinden står i par med nyhetsurvalet med lika höga ramar, så att rutnätet saknar tomma fält. Kontrollerat utan sidscroll vid 300, 320, 360 och 412 px.
+
 Kvar före 2.0: användarens godkännande av den riktiga appen, 200 % zoom, skärmläsare, kontrastmätning, Sverigekarta, prognos och nederbörd i väder, Data Explorer, sparad ordning på översikten samt regressionstester för de nya vyerna. Kraven D1–D4 ovan markeras inte som klara förrän detta är gjort.
 
 ## 1.16 – Ny översikt
