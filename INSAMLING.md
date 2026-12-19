@@ -38,7 +38,7 @@ Skriptegenskaper syns bara för den som kan redigera projektet. Dela inte projek
 1. Gå tillbaka till **Redigeraren** (`<>`). Välj funktionen `startaInsamling` i listan ovanför koden och tryck **Kör**.
 2. Google frågar efter behörighet första gången. Välj ditt konto. Vid varningen "Google har inte verifierat den här appen" väljer du **Avancerat** → **Gå till AiSpheria insamling** → **Tillåt**. Det är ditt eget skript. Det behöver bara få anropa externa tjänster och köra utlösare.
 3. Körningsloggen ska visa **Insamling startad (HTTP 204 …)**.
-4. Kontrollera i GitHub → **Actions** → **Collect and publish** att en ny körning med typen *workflow_dispatch* har startat.
+4. Kontrollera i GitHub → **Actions** att en ny körning av **Collect and publish** har startat. Under namnet står **Manually run by** följt av ditt GitHub-namn, eftersom skriptet använder din token (schemats körningar står som *Scheduled*). Strax efter kommer en körning av **Publish Pages**. En grön bock betyder att körningen lyckades.
 
 Om loggen visar ett fel står det vad som behöver rättas, till exempel att token saknar behörighet.
 
