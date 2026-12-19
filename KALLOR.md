@@ -1,6 +1,6 @@
 # Sveriges lägesbild
 
-Kontrolltid avser insamlingen. Händelsens tid och SMHI:s beräknade period visas separat i svensk tid. Schemat är minut 17 varje timme och kan försenas. Efter tre timmar markeras uppgifterna som äldre. Vid akut fara gäller 112 och för VMA Sveriges Radio P4.
+Kontrolltid avser insamlingen. Händelsens tid och SMHI:s beräknade period visas separat i svensk tid. Schemat är minut 17 varje timme och kan försenas eller utebli. Därför startar ett Google Apps Script insamlingen via workflow_dispatch varje timme (se INSAMLING.md). Appen varnar om ingen ny insamling har publicerats på över två timmar. Efter tre timmar markeras uppgifterna som äldre. Vid akut fara gäller 112 och för VMA Sveriges Radio P4.
 
 | Källa | Urval och tolkning |
 |---|---|
