@@ -5,7 +5,7 @@ Global Observation System – Earth, Space, Security &amp; Science
 
 ## Drift
 
-GitHub Actions kör scripts/collect.py enligt ett timschema. Pages publicerar webbappen och data från main. Ingen egen server eller AI behövs. Lokal lagring och export hör till den enhet du använder. Google Drive-synk är inte aktiverad i detta projekt.
+GitHub Actions kör scripts/collect.py varje timme. Eftersom GitHubs eget schema ofta hoppar över körningar startas insamlingen även av en extern klocka i Google Apps Script, se [INSAMLING.md](INSAMLING.md). Pages publicerar webbappen och data från main. Ingen egen server eller AI behövs. Lokal lagring och export hör till den enhet du använder. Google Drive-synk är inte aktiverad i detta projekt.
 
 ## Projektunderlag
 

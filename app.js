@@ -795,6 +795,17 @@ function redraw(){
 }
 function checkAge(){
   if(lastAge!==ageKey()) redraw()
+  collectWarning()
+}
+/* Varning när ingen ny insamling har publicerats på över två timmar (insamlingen ska köras varje timme) */
+const COLLECT_LIMIT=7200000
+function collectWarning(){
+  const box=$('collectWarning')
+  const t=archiveCurrent&&!archiveCurrent.imported?Date.parse(archiveCurrent.time):NaN
+  const age=Date.now()-t
+  if(!Number.isFinite(age)||age<=COLLECT_LIMIT){box.textContent='';return}
+  const h=Math.floor(age/3600000),m=Math.floor(age%3600000/60000)
+  box.textContent='Ingen ny insamling på '+h+' h '+m+' min (senaste '+fmt(archiveCurrent.time)+'). Insamlingen ska köras varje timme. Visade värden kan vara inaktuella.'
 }
 const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x)
 const timestamp=x=>typeof x==='string'&&Number.isFinite(Date.parse(x))
@@ -873,6 +884,7 @@ function showStatus(){
   $('runInfo').textContent='Senaste insamling · '+channel+' · '+(last?
     'Senaste schemapost '+fmt(last.time)+' · '+ids.size+' unika körningar i sparad historik':
     'Ingen schemakörning bekräftad i sparad historik')
+  collectWarning()
   $('status').textContent=stamp+' · Senaste försök '+fmt(new Date(lastAttempt))+
     ' · Lägesbild '+outcomes.current+' · Historik '+outcomes.history
 }
