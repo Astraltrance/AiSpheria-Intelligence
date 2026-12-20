@@ -210,7 +210,23 @@ function splitKey(key){
   return [key,'']
 }
 const dataFor=id=>place&&localIds.includes(id)?localData[id]:current[id]
-const rowsFor=id=>place&&localIds.includes(id)?localHistory():history
+// Egen ort: webbläsarens sparade hämtningar plus Open-Meteos timvärden för senaste veckan (hålls bara i minnet)
+let localHourly={key:null,rows:[]}
+const rowsFor=id=>place&&localIds.includes(id)?localHistory().concat(id==='weather'&&localHourly.key===placeKey(place)?localHourly.rows:[]):history
+const HOURLY={'Temperatur °C':'temperature_2m','Luftfuktighet %':'relative_humidity_2m','Lufttryck hPa':'surface_pressure','Vind km/h':'wind_speed_10m'}
+function parseHourly(d,now=Date.now()){
+  const h=d?.hourly,off=Number(d?.utc_offset_seconds)
+  if(!h||!Array.isArray(h.time)||!Number.isFinite(off)) throw Error('Timvärden saknas')
+  const rows=[]
+  h.time.forEach((stamp,i)=>{
+    const t=Date.parse(String(stamp)+':00Z')-off*1000
+    if(!Number.isFinite(t)||t>now||t<now-8*86400000) return
+    const metrics={}
+    for(const [k,v] of Object.entries(HOURLY)){const x=h[v]?.[i];if(typeof x==='number'&&Number.isFinite(x)) metrics[k]=x}
+    if(Object.keys(metrics).length) rows.push({time:new Date(t).toISOString(),data:{weather:{metrics,time:new Date(t).toISOString(),hourly:true}}})
+  })
+  return rows
+}
 const metric=(id,key)=>{const v=dataFor(id)?.metrics?.[key];return typeof v==='number'&&Number.isFinite(v)?v:null}
 // Verkliga mätningar ur historiken. Samma mättid räknas en gång; inget fylls i.
 function series(id,key,days){
@@ -614,7 +630,7 @@ function overview(){
   ruler(box('Luftfuktighet',num(hum,0),'%'),{min:0,max:100,value:hum,aria:'Luftfuktighet '+num(hum,0)+' procent på en skala 0 till 100'})
   const pr=metric('weather','Lufttryck hPa')
   ruler(box('Lufttryck',num(pr,1),'hPa'),{min:960,max:1060,value:pr,ref:1013.25,refLabel:'normal 1013,25',aria:'Lufttryck '+num(pr,1)+' hektopascal, normalt 1013,25'})
-  note(b,'Midnatt överst, medsols. Längre ut = varmare. Orange fält = timmar utan mätning, ingen interpolering. Visaren visar nu.')
+  note(b,'Midnatt överst, medsols. Längre ut = varmare. Orange fält = timmar utan mätning, ingen interpolering. Visaren visar nu.'+(place&&localHourly.key===placeKey(place)&&localHourly.rows.length?' Egen ort: Open-Meteos modellberäknade timvärden fyller tiden då appen inte var öppen.':''))
   // §02 datablad
   b=sec(root,{wide:true,kicker:'Kompakta trender · datablad',title:'Nyckeltal',meta:['Klicka för detaljvy']})
   const sheet=el('div','',b);sheet.className='sheet'
@@ -953,6 +969,8 @@ async function loadLocal(){
  hydrology:[forecast,d=>({metrics:{'Markfukt m³/m³':d.current.soil_moisture_0_to_1cm,'Marktemperatur °C':d.current.soil_temperature_0cm}})],
  climate:[archive,d=>{let t=d.daily.temperature_2m_mean,r=d.daily.precipitation_sum;if(t.length!==30||r.length!==30||[...t,...r].some(x=>!Number.isFinite(x)))throw Error('Ofullständig period');return {metrics:{'Medeltemperatur 30 dagar °C':t.reduce((a,b)=>a+b,0)/30,'Nederbörd 30 dagar mm':r.reduce((a,b)=>a+b,0)},items:[start+' – '+end+' · historisk modellserie']}}]
  };
+ const hourlyUrl='https://api.open-meteo.com/v1/forecast?'+base+'&hourly='+Object.values(HOURLY).join(',')+'&past_days=7&forecast_days=1'
+ json(hourlyUrl).then(d=>{if(place===p){localHourly={key:placeKey(p),rows:parseHourly(d)};redraw()}}).catch(()=>{if(place===p) localHourly={key:null,rows:[]}})
  await Promise.all(Object.entries(jobs).map(async ([id,[url,parse]])=>{let result;try{result={...parse(await (url===forecast?shared:json(url))),source:url,time:new Date().toISOString()};}catch(e){result={error:e.message}}if(place===p){if(!result.error){localData[id]=result;rememberLocal(p,id,result);await saveArchive()}else localData[id]={...localData[id],error:result.error};redraw()}}));
 }
 function choose(p){place=p;try{localStorage.setItem('ais-place',JSON.stringify(p))}catch{};$('placeStatus').textContent='Vald ort: '+p.name;loadLocal()}
