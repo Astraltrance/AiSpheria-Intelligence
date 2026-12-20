@@ -40,6 +40,18 @@ Varje steg görs i grenen, testas enligt AGENTS.md, visas för användaren och s
 4. **Jordglob och platsdata.** S4-skissen hade en ortografisk trådglob för jordbävningar, men implementationen blev en platt karta. Det var en avvikelse som inte stämdes av. Bygg en roterbar glob (dra, piltangenter, centrering på största händelsen, inga animationer vid minskad rörelse). Beslutat 2026-12-20: globen visas först och den platta kartan är ett alternativ man kan växla till. Lägg till lager: jordbävningar, NASA EONET-händelser (insamlingen behöver spara koordinater), ISS-position och senare Sverigekarta för SMHI och Polisen. Klart när: lagren går att slå av och på och fungerar med tangentbord, på mobil och offline.
 5. **Egna ikoner.** Ritningsstil (linjer, raka hörn, signalfärg bara för status): en ikon för vart och ett av de 18 områdena samt för tema, rörelse, inställningar och historik. Inbäddad SVG utan externa bibliotek. Skisser visas för godkännande först.
 
+## 2.0 beta 6 – Steg 4: jordglob med platslager
+
+Skissen godkändes 2026-12-20 ("Globen ser bra ut, bygg in den i appen"). Globen ersätter den platta jordbävningskartan i översikten (§07 Jordbävningar och platsdata) och visas också i vyerna för jordbävningar, globala naturhändelser och satelliter.
+- Ortografisk trådglob i ritningsstil: kustlinjer som linjer och gradnät på 30°. Valet markeras i signalfärg. Den platta kartan är en växling, och valet sparas i webbläsaren.
+- Tre lager som kan slås av och på: jordbävningar (USGS), naturhändelser (NASA EONET) och ISS. ISS-spåret visar ±40 minuter som storcirkelbågar.
+- Globen vrids genom att dra (på pekskärm horisontellt, så att sidan går att rulla) eller med piltangenterna. Home centrerar största skalvet, och det finns knappar för Sverige och för att vrida ±30°. Vid minskad rörelse eller avstängd rörelse hoppar globen direkt.
+- Listan bredvid visar alla platser i valda lager, markerar platser som ligger på baksidan och är synkad med globen. Varje modulvy väljer sitt lager först: skalv, händelse eller ISS.
+- Insamlingen sparar EONET-koordinater (senaste geometrin, medelpunkt för polygoner, kategori på svenska) och ISS-positionen som tal (scripts/places.py, scripts/topics.py).
+- ISS hämtas direkt i webbläsaren från Where the ISS at? utan nyckel, högst en gång per minut. Vid fel visas insamlingens position, märkt "äldre", och felet skrivs ut. Utan kustlinjer, till exempel offline utan cache, visas gradnätet och ett meddelande.
+- Verifierat med testdata: dra, piltangenter, val i listan, lagerknappar, växling och sparat val, satellitvyn med direkt ISS-position, naturhändelsevyn med fel i ISS-hämtningen, ljust tema och kustlinjer som inte kan läsas. Ingen överflödning vid 360–1920 px och inga sidfel. EONET och Where the ISS at? kan inte nås från testmiljön. Riktiga koordinater kontrolleras efter första insamlingen.
+- Kvar i steg 4: Sverigekarta för SMHI och Polisen.
+
 ## 2.0 beta 5 – Diagramskala, källrad och genomgång av luckor
 
 - **Diagramskala.** Diagrammens ritbredd var begränsad till 1200 px, och nyckeltalens minikurvor ritades alltid 240 px breda. På breda skärmar förstorades därför texten (×1,3 vid 1920 px, minikurvor ×3,3 vid 2560 px). Det syntes som en dubbel "°C" under temperaturen (rapporterat 2026-12-20). Nu följer ritbredden den verkliga bredden, och samtliga diagram mättes till skala 1,00 vid 360, 1440, 1920 och 2560 px. I detaljvyn visas enheten bara vid avläsningen, inte en gång till på diagrammets axel.

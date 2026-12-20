@@ -59,7 +59,7 @@ def transport(js):
 
 
 def satellites(js):
-    metrics, items, errors = {}, [], []
+    metrics, items, errors, points = {}, [], [], []
     try:
         row = js(ISS)
         stamp = datetime.fromtimestamp(row['timestamp'], timezone.utc)
@@ -70,6 +70,7 @@ def satellites(js):
             raise ValueError('Ogiltig ISS-position')
         metrics.update({'ISS · höjd km':round(row['altitude'],1),'ISS · hastighet km/h':round(row['velocity'])})
         items.append(f'ISS vid {stamp:%Y-%m-%d %H:%M} UTC · latitud {lat:.2f}°, longitud {lon:.2f}°. Positionen ändras snabbt.')
+        points = [{'lat': round(lat, 3), 'lon': round(lon, 3), 'time': stamp.isoformat()}]
     except (OSError,ValueError,TypeError,KeyError,OverflowError):
         errors.append('Aktuell ISS-position saknas.')
     try:
@@ -85,4 +86,4 @@ def satellites(js):
     if not metrics:
         raise ValueError('Båda satellitkällorna saknas')
     return dict(source=STATIONS, label='Where the ISS at? · CelesTrak', metrics=metrics, items=items+errors,
-                partial_error=bool(errors),entries=[dict(title='ISS · positionskälla',url=ISS)])
+                partial_error=bool(errors),points=points,entries=[dict(title='ISS · positionskälla',url=ISS)])
