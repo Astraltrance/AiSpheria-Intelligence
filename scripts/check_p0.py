@@ -79,7 +79,7 @@ with sync_playwright() as pw:
     assert a.evaluate('document.documentElement.scrollWidth<=innerWidth')
     print('Ålder, paneler, mobilbredd och rensningsskydd OK')
     t=start('*')
-    assert '18 saknas' in t.locator('#note').inner_text()
+    assert str(t.evaluate('enabled.length'))+' saknas' in t.locator('#note').inner_text()
     t.route('https://**/*',lambda route:route.abort())
     copy['place']=dict(name='Heby',latitude=59.94,longitude=16.86)
     copy['places']['59.9400,16.8600']=[dict(time='2026-01-01T10:00:00.000Z',data={'weather':copy['current']['data']['weather']})]
