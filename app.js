@@ -311,7 +311,7 @@ function stateMeta(id){
   const d=dataFor(id),state=moduleState(id)
   return [{text:'Status '+state,error:state!=='aktuella'},d?.time?fmt(d.time):'Ingen hämtning']
 }
-function widthOf(parent){const c=getComputedStyle(parent),w=parent.clientWidth-parseFloat(c.paddingLeft||0)-parseFloat(c.paddingRight||0);return Math.max(220,Math.min(1200,Math.round(w)||320))}
+function widthOf(parent){const c=getComputedStyle(parent),w=parent.clientWidth-parseFloat(c.paddingLeft||0)-parseFloat(c.paddingRight||0);return Math.max(220,Math.min(2400,Math.round(w)||320))}
 
 /* Linjediagram med tidsaxel, värdeaxel, luckor och avläsning */
 function lineChart(parent,o){
@@ -333,7 +333,7 @@ function lineChart(parent,o){
   yt.forEach((v,i)=>{svgEl('line',{x1:L,x2:W-R,y1:r1(Y(v)),y2:r1(Y(v)),class:'gl'},svg);svgText(svg,L-8,r1(Y(v)+4),yl[i],{'text-anchor':'end','font-size':11.5})})
   svgEl('line',{x1:L,x2:L,y1:T,y2:H-B,class:'ax'},svg)
   svgEl('line',{x1:L,x2:W-R,y1:H-B,y2:H-B,class:'ax'},svg)
-  if(unit) svgText(svg,4,12,unit,{'font-size':11.5})
+  if(unit&&o.axisUnit!==false) svgText(svg,4,12,unit,{'font-size':11.5})
   // Tidsaxel i svensk tid
   const span=t1-t0,hours=span/3600000
   const step=hours<=8?1:hours<=20?3:hours<=40?6:hours<=24*10?24:hours<=24*45?24*7:24*30
@@ -404,7 +404,10 @@ function lineChart(parent,o){
 
 /* Kompakt trendlinje för databladet */
 function spark(parent,pts,dec){
-  const W=240,H=46,svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,'aria-hidden':'true',class:'chart'},parent)
+  // Ritbredd = cellens verkliga bredd, så att texten behåller sin storlek på breda skärmar
+  const svg=svgEl('svg',{'aria-hidden':'true',class:'chart'},parent),H=46
+  const W=Math.max(160,Math.min(1200,Math.round(svg.getBoundingClientRect().width)||240))
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`)
   svgEl('line',{x1:4,x2:W-4,y1:H-12,y2:H-12,class:'ax'},svg)
   if(pts.length<2){svgText(svg,4,H-18,pts.length?'1 mätning – kurva efter nästa':'Ingen historik',{'font-size':12});return}
   const lo=Math.min(...pts.map(p=>p.v)),hi=Math.max(...pts.map(p=>p.v)),t0=pts[0].t,t1=pts.at(-1).t
@@ -787,7 +790,6 @@ function moduleView(id){
   if(id==='astronomy') daylight(b,d.items)
   if(id==='disasters'&&d.points?.length) quakeMap(b,d.points)
   if(d.entries) topicEntries(d,b,id)
-  if(d.source&&/^https:\/\//i.test(d.source)){const l=el('a','Källa',b);l.href=d.source;l.target='_blank';l.rel='noopener noreferrer'}
   for(const [key,value] of Object.entries(d.metrics||{})){
     const m=el('div','',b);m.className='metric'
     const [label,unit]=splitKey(key)
@@ -796,9 +798,14 @@ function moduleView(id){
     el('span',typeof value==='number'?num(value,unit==='kr/kWh'?3:2):String(value??'Saknas'),r).className='big pop'
     if(unit) el('span',unit,r).className='unit'
     if(key==='Vindriktning °'){el('p',Number.isFinite(value)?'Från '+compass(value)+'. Riktningen visas i vindrosen ovan i stället för som kurva.':'Riktning saknas.',m).className='hint';continue}
-    if(typeof value==='number') lineChart(m,{pts:series(id,key,days),unit,dec:unit==='kr/kWh'?3:2,label:label})
+    if(typeof value==='number') lineChart(m,{pts:series(id,key,days),unit,axisUnit:false,dec:unit==='kr/kWh'?3:2,label:label})
   }
   for(const item of d.items||[]) el('p',item,b)
+  // Källan sist i vyn, med värdnamnet så att man ser vart länken leder
+  if(d.source&&/^https:\/\//i.test(d.source)){
+    const f=el('p','',b);f.className='src';el('span','Källa ',f)
+    const l=el('a',new URL(d.source).hostname,f);l.href=d.source;l.target='_blank';l.rel='noopener noreferrer'
+  }
 }
 
 /* ---- Rendering ---- */

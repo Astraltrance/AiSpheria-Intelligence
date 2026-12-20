@@ -129,6 +129,9 @@ form{margin-bottom:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .anm{font-size:13.5px;color:var(--ink2);margin:10px 0 0}
 .anm::before{content:"ANM. ";font-family:var(--mono);color:var(--ink)}
 .status{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.src{margin-top:22px;padding-top:10px;border-top:1px solid var(--line2);font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--muted)}
+.src span{text-transform:uppercase}
+.src a{color:var(--ink);overflow-wrap:anywhere}
 .status.error{color:var(--signal-t)}
 .more{margin-top:12px}
 
