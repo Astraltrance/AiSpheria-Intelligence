@@ -30,6 +30,10 @@ Användarens godkända inriktning 2026-12-17: AiSpheria Global Observatory. Skä
 - [ ] Behåll GitHub Pages/Actions, svensk text, Androidstöd och lokal lagring; ingen AI, egen server, Google Drive eller obligatorisk betaltjänst. Nya kart-/bildkällor ska ha dokumenterad licens och rimlig reservvy.
 - [ ] Designgodkännande och fungerande regressionstester krävs innan 2.0 markeras färdig. Befintliga drift- och källproblem följs upp parallellt.
 
+## 2.0 beta 3 – Timvärden för egen ort
+
+GitHubs insamling gäller Heby. För en egen ort fanns tidigare bara de hämtningar som webbläsaren gjorde medan appen var öppen, så urtavlan och väderdiagrammen visade mest luckor (rapporterat för Södertälje 2026-12-20). Nu hämtas Open-Meteos timvärden för de senaste sju dygnen (temperatur, luftfuktighet, lufttryck och vind; samma modellkälla som de aktuella värdena) och används tillsammans med de sparade hämtningarna. Timvärdena hålls bara i minnet. Nederbörd fylls inte i, eftersom timsumma och aktuellt värde har olika innebörd. Om hämtningen misslyckas visas luckor som tidigare. Verifierat med fejkade svar: inga luckor med timvärden, luckor kvar vid fel.
+
 ## 2.0 beta 2 – Pålitlig insamling (prioritet 1)
 
 GitHubs schemalagda körningar uteblev: 3 av cirka 18 körningar den 17–18 december 2026. Alla körningar som startade lyckades. Åtgärd: Google Apps Script (insamling/Kod.gs) startar Collect and publish via workflow_dispatch varje timme med en fingranulerad token (endast Actions i detta repo, sparad som skriptegenskap). GitHubs schema behålls som reserv. Guide i INSAMLING.md. Appen visar en varning högst upp om ingen insamling har publicerats på över två timmar.

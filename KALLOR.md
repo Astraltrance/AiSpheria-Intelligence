@@ -63,3 +63,7 @@ Kurvor visar upp till 24 mätningar per källa. Skillnaden avser föregående ti
 - Diagram ritar bara insamlade mätningar. Ett uppehåll längre än 1,6 gånger normalt mätsteg och minst 90 minuter visas som lucka (orange skraffering). Inget interpoleras.
 - Vinden visas som en symmetrisk cell eftersom insamlingen bara har vindstyrka. Ingen riktning ritas.
 - Luftkvaliteten placeras på Open-Meteos europeiska indexgränser 20, 40, 60, 80 och 100.
+
+## Egen ort: timvärden
+
+För en egen ort hämtar webbläsaren Open-Meteos timvärden för de senaste sju dygnen (`hourly=temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m&past_days=7`). De är modellberäknade, precis som de aktuella värdena, och fyller tiden då appen inte var öppen. Tid räknas om med `utc_offset_seconds`. Värden som inte är tal och tider i framtiden utesluts. Timvärdena sparas inte i den lokala historiken.
