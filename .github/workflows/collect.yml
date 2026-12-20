@@ -10,11 +10,21 @@ jobs:
   collect:
     runs-on: ubuntu-latest
     steps:
+      # Senaste main när jobbet startar, inte main när körningen beställdes.
+      # Annars bygger en körning som köat bakom en annan på gammal data och pushen nekas.
       - uses: actions/checkout@v5
+        with:
+          ref: main
       - run: python scripts/collect.py
       - run: |
           git config user.name 'AiSpheria collector'
           git config user.email 'actions@users.noreply.github.com'
           git add data
           git diff --cached --quiet || git commit -m 'Update observations'
-          git push
+          # Om main ändrats under körningen (till exempel en sammanslagning): lägg mätningen överst och försök igen
+          for attempt in 1 2 3; do
+            git push && exit 0
+            git pull --rebase origin main || { git rebase --abort; echo "::error::Kunde inte lägga mätningen ovanpå main"; exit 1; }
+          done
+          echo "::error::Push nekades tre gånger"
+          exit 1
