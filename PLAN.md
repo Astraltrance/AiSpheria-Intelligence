@@ -34,7 +34,7 @@ Användarens godkända inriktning 2026-12-17: AiSpheria Global Observatory. Skä
 
 GitHubs schemalagda körningar uteblev: 3 av cirka 18 körningar den 17–18 december 2026. Alla körningar som startade lyckades. Åtgärd: Google Apps Script (insamling/Kod.gs) startar Collect and publish via workflow_dispatch varje timme med en fingranulerad token (endast Actions i detta repo, sparad som skriptegenskap). GitHubs schema behålls som reserv. Guide i INSAMLING.md. Appen visar en varning högst upp om ingen insamling har publicerats på över två timmar.
 
-Verifierat lokalt: skriptets felhantering med fejkade Google-tjänster (lyckat anrop, nytt försök efter serverfel, nätverksfel, 401, 404 och saknad token) samt varningen i appen. Kvar: användaren sätter upp skriptet och token. Därefter kontrolleras ett dygns körningshistorik (cirka en körning per timme).
+Verifierat lokalt: skriptets felhantering med fejkade Google-tjänster (lyckat anrop, nytt försök efter serverfel, nätverksfel, 401, 404 och saknad token) samt varningen i appen. Skriptet sattes upp 2026-12-19. Utlösaren startar insamlingen varje timme vid ungefär minut 05 (21:05, 22:05 och 23:05 UTC). Körning 32 fallerade 22:05 UTC: den köade bakom schemakörning 31, men checkade ut main från beställningstillfället och fick därför sin push nekad. Rättat i collect.yml: checkout av senaste main när jobbet startar och upp till tre försök med pull --rebase före push. Kvar: följ ett dygns körningshistorik.
 
 ## 2.0 beta 1 – Orbital ritning (förhandsvisning i gren, ej publicerad)
 
