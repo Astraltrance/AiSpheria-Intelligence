@@ -66,7 +66,7 @@ async def test(url):
         await a.reload()
         await a.wait_for_function('archiveCurrent && !busy')
         result=await a.evaluate('archiveCurrent.data')
-        assert len(result)==18 and result['security']['time']==original['data']['security']['time']
+        assert len(result)==len(original['data']) and result['security']['time']==original['data']['security']['time']
         assert result['security']['error']
         print('Partiell import och omladdning OK')
 

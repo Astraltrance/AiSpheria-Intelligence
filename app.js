@@ -1,5 +1,5 @@
 const fmt=t=>t&&Number.isFinite(Date.parse(t))?new Intl.DateTimeFormat('sv-SE',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Stockholm'}).format(new Date(t)):'Okänd tid';
-const modules={weather:'Väder',solar:'Rymdväder',solarwind:'Solvind',security:'Sveriges lägesbild',disasters:'Jordbävningar',globalhazards:'Globala naturhändelser',astronomy:'Astronomi',climate:'Klimat',energy:'Energi',environment:'Strålning och miljö',geopolitics:'Geopolitik',cyber:'Cybersäkerhet',hydrology:'Hydrologi',health:'Smittspridning',economy:'Ekonomi',satellites:'Satelliter',science:'Vetenskap',transport:'Infrastruktur'};let current={},history=[],active='all',localData={},place=null;try{place=JSON.parse(localStorage.getItem('ais-place')||'null')}catch{};const localIds=['weather','astronomy','environment','hydrology','climate'];const $=id=>document.getElementById(id);function el(tag,text,parent){let e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
+const modules={weather:'Väder',solar:'Rymdväder',solarwind:'Solvind',security:'Sveriges lägesbild',disasters:'Jordbävningar',globalhazards:'Globala naturhändelser',astronomy:'Astronomi',climate:'Klimat',energy:'Energi',environment:'Strålning och miljö',geopolitics:'Geopolitik',cyber:'Cybersäkerhet',hydrology:'Hydrologi',health:'Smittspridning',economy:'Ekonomi',fuel:'Drivmedel och olja',satellites:'Satelliter',science:'Vetenskap',transport:'Infrastruktur'};let current={},history=[],active='all',localData={},place=null;try{place=JSON.parse(localStorage.getItem('ais-place')||'null')}catch{};const localIds=['weather','astronomy','environment','hydrology','climate'];const $=id=>document.getElementById(id);function el(tag,text,parent){let e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
 let region=''
 function regionMenu(sources,card){
   const areas=new Set(sources.filter(f=>['Polisen','SMHI'].includes(f.name))
@@ -203,7 +203,7 @@ function localHM(t){const p=partsFmt.formatToParts(new Date(t));return [Number(p
 const clock=t=>clockFmt.format(new Date(t))
 const ft=t=>fmt(new Date(t).toISOString())
 const day=t=>dayFmt.format(new Date(t)).replace('.','')
-const units=['kr/kWh','µg/m³','m³/m³','km/h','km/s','cm⁻³','°C','hPa','min','mm','km','%','K']
+const units=['kr/kWh','kr/l','kr/kg','USD/fat','µg/m³','m³/m³','km/h','km/s','cm⁻³','°C','°','hPa','min','mm','km','%','K']
 function splitKey(key){
   for(const u of units) if(key.endsWith(' '+u)) return [key.slice(0,-u.length-1),u]
   if(key.endsWith(' timmar')) return [key.slice(0,-7),'h']
@@ -211,24 +211,49 @@ function splitKey(key){
 }
 const dataFor=id=>place&&localIds.includes(id)?localData[id]:current[id]
 // Egen ort: webbläsarens sparade hämtningar plus Open-Meteos timvärden för senaste veckan (hålls bara i minnet)
-let localHourly={key:null,rows:[]}
-const rowsFor=id=>place&&localIds.includes(id)?localHistory().concat(id==='weather'&&localHourly.key===placeKey(place)?localHourly.rows:[]):history
-const HOURLY={'Temperatur °C':'temperature_2m','Luftfuktighet %':'relative_humidity_2m','Lufttryck hPa':'surface_pressure','Vind km/h':'wind_speed_10m'}
-function parseHourly(d,now=Date.now()){
+const rowsFor=id=>place&&localIds.includes(id)?localHistory():history
+/* Timvärden från Open-Meteo (samma modellkälla som insamlingen) fyller timmar utan egen mätning.
+   Gäller Heby och egen ort. Hålls bara i minnet och används aldrig där en riktig mätning finns. */
+const HEBY={name:'Heby',latitude:59.94,longitude:16.86}
+const fillKey=()=>place?placeKey(place):'heby'
+let hourlyFill={key:null,rows:[],at:0}
+const HOURLY={
+  weather:{'Temperatur °C':'temperature_2m','Luftfuktighet %':'relative_humidity_2m','Lufttryck hPa':'surface_pressure','Vind km/h':'wind_speed_10m','Vindriktning °':'wind_direction_10m','Byar km/h':'wind_gusts_10m'},
+  hydrology:{'Markfukt m³/m³':'soil_moisture_0_to_1cm','Marktemperatur °C':'soil_temperature_0cm'},
+  environment:{'PM10 µg/m³':'pm10','PM2,5 µg/m³':'pm2_5','Europeiskt luftkvalitetsindex':'european_aqi'}
+}
+function parseHourly(d,ids,now=Date.now()){
   const h=d?.hourly,off=Number(d?.utc_offset_seconds)
   if(!h||!Array.isArray(h.time)||!Number.isFinite(off)) throw Error('Timvärden saknas')
   const rows=[]
   h.time.forEach((stamp,i)=>{
     const t=Date.parse(String(stamp)+':00Z')-off*1000
     if(!Number.isFinite(t)||t>now||t<now-8*86400000) return
-    const metrics={}
-    for(const [k,v] of Object.entries(HOURLY)){const x=h[v]?.[i];if(typeof x==='number'&&Number.isFinite(x)) metrics[k]=x}
-    if(Object.keys(metrics).length) rows.push({time:new Date(t).toISOString(),data:{weather:{metrics,time:new Date(t).toISOString(),hourly:true}}})
+    const time=new Date(t).toISOString(),data={}
+    for(const id of ids){
+      const metrics={}
+      for(const [k,v] of Object.entries(HOURLY[id])){const x=h[v]?.[i];if(typeof x==='number'&&Number.isFinite(x)) metrics[k]=x}
+      if(Object.keys(metrics).length) data[id]={metrics,time,hourly:true}
+    }
+    if(Object.keys(data).length) rows.push({time,data})
   })
   return rows
 }
+async function loadFill(){
+  const p=place||HEBY,key=fillKey()
+  if(hourlyFill.key===key&&Date.now()-hourlyFill.at<3600000) return
+  const base='latitude='+encodeURIComponent(p.latitude)+'&longitude='+encodeURIComponent(p.longitude)+'&timezone=auto&past_days=7&forecast_days=1'
+  const vars=ids=>ids.flatMap(id=>Object.values(HOURLY[id])).join(',')
+  const jobs=[['https://api.open-meteo.com/v1/forecast?'+base+'&hourly='+vars(['weather','hydrology']),['weather','hydrology']],
+    ['https://air-quality-api.open-meteo.com/v1/air-quality?'+base+'&hourly='+vars(['environment']),['environment']]]
+  const parts=await Promise.allSettled(jobs.map(async ([url,ids])=>parseHourly(await json(url),ids)))
+  if(fillKey()!==key) return
+  hourlyFill={key,rows:parts.flatMap(r=>r.status==='fulfilled'?r.value:[]),at:Date.now()}
+  redraw()
+}
 const metric=(id,key)=>{const v=dataFor(id)?.metrics?.[key];return typeof v==='number'&&Number.isFinite(v)?v:null}
-// Verkliga mätningar ur historiken. Samma mättid räknas en gång; inget fylls i.
+// Verkliga mätningar ur historiken. Samma mättid räknas en gång. Timmar utan mätning fylls bara med
+// Open-Meteos timvärden (fill:true) i uppehåll mellan riktiga mätningar; utan timvärden blir det lucka.
 function series(id,key,days){
   const cutoff=Date.now()-days*86400000,seen=new Map()
   for(const h of rowsFor(id)){
@@ -237,7 +262,21 @@ function series(id,key,days){
   }
   const d=dataFor(id),v=d?.metrics?.[key],t=Date.parse(d?.time)
   if(!d?.error&&typeof v==='number'&&Number.isFinite(v)&&Number.isFinite(t)&&t>=cutoff) seen.set(Math.round(t/60000),{t,v})
-  return [...seen.values()].sort((a,b)=>a.t-b.t)
+  const real=[...seen.values()].sort((a,b)=>a.t-b.t)
+  if(hourlyFill.key!==fillKey()) return real
+  const fill=[]
+  for(const h of hourlyFill.rows){
+    const x=h.data?.[id]?.metrics?.[key],t=Date.parse(h.time)
+    if(typeof x!=='number'||!(t>=cutoff)) continue
+    let lo=0,hi=real.length
+    while(lo<hi){const m=(lo+hi)>>1;if(real[m].t<t)lo=m+1;else hi=m}
+    // Fyll bara i ett uppehåll (mer än 75 min mellan riktiga mätningar) och minst 15 min från dem.
+    const a=real[lo-1],b=real[lo]
+    if(a&&b&&b.t-a.t<=4500000) continue
+    if([a,b].some(p=>p&&Math.abs(p.t-t)<900000)) continue
+    fill.push({t,v:x,fill:true})
+  }
+  return fill.length?real.concat(fill).sort((a,b)=>a.t-b.t):real
 }
 // Lucka = uppehåll längre än 1,6 gånger normalt mätsteg och minst 90 minuter.
 function gapLimit(pts){
@@ -359,7 +398,8 @@ function lineChart(parent,o){
     if(k!==undefined){e.preventDefault();show(k)}
   })
   svg.addEventListener('blur',()=>{cross.setAttribute('visibility','hidden')})
-  el('p','Mätningar '+pts.length+' · '+ft(t0)+' – '+ft(t1)+(segs.length>1?' · '+(segs.length-1)+(segs.length>2?' luckor':' lucka'):''),parent).className='hint'
+  const nFill=pts.filter(p=>p.fill).length
+  el('p','Mätningar '+(pts.length-nFill)+(nFill?' + '+nFill+' modellberäknade timvärden':'')+' · '+ft(t0)+' – '+ft(t1)+(segs.length>1?' · '+(segs.length-1)+(segs.length>2?' luckor':' lucka'):''),parent).className='hint'
 }
 
 /* Kompakt trendlinje för databladet */
@@ -444,21 +484,44 @@ function dial(parent,pts,cur){
 }
 
 /* Vind som symmetrisk cell: bara styrka, ingen riktning */
-function windCell(parent,v){
+const COMPASS=['N','NNO','NO','ONO','Ö','OSO','SO','SSO','S','SSV','SV','VSV','V','VNV','NV','NNV']
+const compass=d=>COMPASS[Math.round(((d%360)+360)%360/22.5)%16]
+/* Vind: cell med verklig radie (styrka), streckad ring för byar, visare från det håll vinden kommer och
+   vindros med senaste dygnets riktningar. Saknas riktningen ritas ingen visare. */
+function windCell(parent,v,o={}){
   parent.classList.add('cq')
   if(!Number.isFinite(v)){el('p','Vindstyrka saknas.',parent).className='status';return}
-  const top=Math.max(20,Math.ceil(v/5)*5),K=140/top,C=210,rings=[1,2,3,4].map(i=>top/4*i)
-  const svg=svgEl('svg',{viewBox:'0 0 420 470',class:'chart wind',role:'img','aria-label':'Vind '+num(v,1)+' kilometer i timmen, ritad som en symmetrisk cell vars radie är vindstyrkan. Källan levererar ingen riktning.'},parent)
-  svgEl('circle',{cx:C,cy:C,r:156,class:'sig','stroke-width':1.4,'stroke-dasharray':'6 5'},svg)
-  for(const [t,a] of [['N',0],['Ö',90],['S',180],['V',270]]){const p=polar(C,C,182,a*Math.PI/180);svgText(svg,p[0],p[1]+6,t,{'text-anchor':'middle','font-size':16,'font-weight':600,class:'ink mask'})}
+  const dir=Number.isFinite(o.dir)?o.dir:null,gust=Number.isFinite(o.gust)&&o.gust>v?o.gust:null
+  const top=Math.max(20,Math.ceil(Math.max(v,gust||0)/5)*5),K=140/top,C=210,rings=[1,2,3,4].map(i=>top/4*i)
+  const aria='Vind '+num(v,1)+' kilometer i timmen'+(gust?', byar '+num(gust,1):'')+(dir!=null?', från '+compass(dir)+' ('+num(dir,0)+' grader)':', riktning saknas')+'. Cellens radie är vindstyrkan.'+(o.dirs?.length?' Vindrosen visar senaste dygnets riktningar.':'')
+  const svg=svgEl('svg',{viewBox:'0 0 420 470',class:'chart wind',role:'img','aria-label':aria},parent)
+  svgEl('circle',{cx:C,cy:C,r:156,class:'ax'},svg)
+  // Vindros: andel av senaste dygnets mätningar per sektor (16 sektorer)
+  const dirs=(o.dirs||[]).filter(Number.isFinite)
+  if(dirs.length){
+    const n=Array(16).fill(0);for(const d of dirs) n[Math.round(((d%360)+360)%360/22.5)%16]++
+    const most=Math.max(...n)
+    n.forEach((c,k)=>{if(!c)return;const a0=(k*22.5-9)*Math.PI/180,a1=(k*22.5+9)*Math.PI/180,r0=158,r2=r0+r1(16*c/most)
+      const p=[polar(C,C,r0,a0),polar(C,C,r2,a0),polar(C,C,r2,a1),polar(C,C,r0,a1)]
+      svgEl('path',{d:`M${p[0]} L${p[1]} A${r2} ${r2} 0 0 1 ${p[2]} L${p[3]} A${r0} ${r0} 0 0 0 ${p[0]} Z`,fill:'var(--ink2)','fill-opacity':(0.25+0.55*c/most).toFixed(2)},svg)})
+  }
+  for(const [t,a] of [['N',0],['Ö',90],['S',180],['V',270]]){const p=polar(C,C,186,a*Math.PI/180);svgText(svg,p[0],p[1]+6,t,{'text-anchor':'middle','font-size':16,'font-weight':600,class:'ink mask'})}
   svgEl('line',{x1:40,x2:380,y1:C,y2:C,class:'gl'},svg);svgEl('line',{x1:C,x2:C,y1:40,y2:380,class:'gl'},svg)
   for(const r of rings) svgEl('circle',{cx:C,cy:C,r:r1(r*K),fill:'none',class:'ax'},svg)
+  if(gust){const rg=r1(gust*K);svgEl('circle',{cx:C,cy:C,r:rg,fill:'none',class:'sig','stroke-width':1.4,'stroke-dasharray':'6 5'},svg)
+    const p=polar(C,C,rg,Math.PI*0.75);svgText(svg,p[0]+6,p[1]+14,'byar '+num(gust,1),{'font-size':12.5,'font-weight':600,class:'sigt mask'})}
   const g=svgEl('g',{class:'grow'},svg),R=v*K
   for(let i=0;i<36;i++){const p=polar(C,C,R+5,i/36*TAU),q=polar(C,C,R+15,i/36*TAU);svgEl('line',{x1:p[0],y1:p[1],x2:q[0],y2:q[1],stroke:'var(--ink2)','stroke-width':1.2},g)}
   svgEl('circle',{cx:C,cy:C,r:r1(R),fill:'var(--fill)',stroke:'var(--ink)','stroke-width':2.2},g)
+  if(dir!=null){
+    // Visaren pekar från det väderstreck vinden kommer ifrån in mot cellen
+    const a=dir*Math.PI/180,p=polar(C,C,150,a),q=polar(C,C,R+22,a)
+    svgEl('line',{x1:p[0],y1:p[1],x2:q[0],y2:q[1],stroke:'var(--signal)','stroke-width':3,'marker-end':'url(#arr)'},svg)
+    svgEl('circle',{cx:p[0],cy:p[1],r:5,fill:'var(--signal)'},svg)
+  }
   svgText(svg,C,214,num(v,1),{'text-anchor':'middle','font-size':30,'font-weight':600,class:'ink mask pop w-big'})
   svgText(svg,C,234,'km/h',{'text-anchor':'middle','font-size':12,class:'mask'})
-  svgText(svg,C,116,'RIKTNING SAKNAS',{'text-anchor':'middle','font-size':13,'font-weight':600,class:'sigt mask'})
+  svgText(svg,C,116,dir!=null?'FRÅN '+compass(dir)+' · '+num(dir,0)+'°':'RIKTNING SAKNAS',{'text-anchor':'middle','font-size':13,'font-weight':600,class:(dir!=null?'ink':'sigt')+' mask'})
   const ex=r1(C+R)
   svgEl('line',{x1:C,x2:C,y1:C+6,y2:446,class:'cur'},svg);svgEl('line',{x1:ex,x2:ex,y1:C+6,y2:432,class:'cur'},svg)
   svgEl('line',{x1:C+2,x2:ex-2,y1:424,y2:424,stroke:'var(--ink)','marker-start':'url(#arr)','marker-end':'url(#arr)'},svg)
@@ -467,6 +530,7 @@ function windCell(parent,v){
   for(const r of [0,...rings]){const x=r1(C+r*K);svgEl('line',{x1:x,x2:x,y1:440,y2:446,class:'ax'},svg);svgText(svg,x,461,num(r,0),{'text-anchor':'middle','font-size':11.5})}
   svgText(svg,C+150,450,'km/h',{'font-size':11.5})
 }
+const windOpts=id=>({dir:metric(id,'Vindriktning °'),gust:metric(id,'Byar km/h'),dirs:series(id,'Vindriktning °',1).map(p=>p.v)})
 
 /* Skala med lika breda band (Kp, luftkvalitet) */
 const bandIndex=(bands,v)=>{const i=bands.findIndex(([a,b])=>v<b);return i<0?bands.length-1:i}
@@ -553,7 +617,7 @@ function quakeMap(parent,points){
 
 /* ---- Navigering: sidomeny på bred skärm, väljare på mobil ---- */
 const groups=[
-  ['Samhälle och säkerhet',['security','geopolitics','cyber','transport','health','economy','energy']],
+  ['Samhälle och säkerhet',['security','geopolitics','cyber','transport','health','economy','fuel','energy']],
   ['Jord och miljö',['weather','climate','environment','hydrology','disasters','globalhazards']],
   ['Rymd och forskning',['astronomy','solar','solarwind','satellites','science']]
 ]
@@ -630,7 +694,7 @@ function overview(){
   ruler(box('Luftfuktighet',num(hum,0),'%'),{min:0,max:100,value:hum,aria:'Luftfuktighet '+num(hum,0)+' procent på en skala 0 till 100'})
   const pr=metric('weather','Lufttryck hPa')
   ruler(box('Lufttryck',num(pr,1),'hPa'),{min:960,max:1060,value:pr,ref:1013.25,refLabel:'normal 1013,25',aria:'Lufttryck '+num(pr,1)+' hektopascal, normalt 1013,25'})
-  note(b,'Midnatt överst, medsols. Längre ut = varmare. Orange fält = timmar utan mätning, ingen interpolering. Visaren visar nu.'+(place&&localHourly.key===placeKey(place)&&localHourly.rows.length?' Egen ort: Open-Meteos modellberäknade timvärden fyller tiden då appen inte var öppen.':''))
+  note(b,'Midnatt överst, medsols. Längre ut = varmare. Orange fält = timmar utan mätning, ingen interpolering. Visaren visar nu.'+(temp.some(p=>p.fill)?' Timmar utan insamlad mätning fylls med Open-Meteos modellberäknade timvärden.':''))
   // §02 datablad
   b=sec(root,{wide:true,kicker:'Kompakta trender · datablad',title:'Nyckeltal',meta:['Klicka för detaljvy']})
   const sheet=el('div','',b);sheet.className='sheet'
@@ -642,6 +706,8 @@ function overview(){
     ['environment','Europeiskt luftkvalitetsindex','Luftkvalitetsindex',0,7],
     ['disasters','Jordbävningar M4,5+ senaste dygnet','Jordbävningar M4,5+ · dygn',0,7],
     ['economy','EUR/SEK','EUR/SEK',4,7],
+    ['fuel','Bensin 95 kr/l','Bensin 95 · listpris',2,30],
+    ['fuel','Brent USD/fat','Brent · olja',2,30],
     ['cyber','Kända exploaterade sårbarheter','Exploaterade sårbarheter (CISA)',0,30],
     ['astronomy','Dagsljus timmar','Dagsljus',2,30]
   ]){
@@ -661,9 +727,10 @@ function overview(){
   const wind=metric('solarwind','Solvind km/s')
   el('p','Solvind '+num(wind,1)+' km/s · '+((current.solar?.items||[])[0]||''),b).className='hint'
   // §04 vind, i par med nyhetsurvalet så att kolumnerna fylls
-  b=sec(root,{kicker:'Vind · symmetrisk cell',title:'Vind '+where,meta:['Enhet km/h',{text:'Riktning saknas',error:true}]})
-  windCell(b,metric('weather','Vind km/h'))
-  note(b,'Källan levererar i dag bara styrka. Cellen är symmetrisk: ingen pil hellre än en påhittad riktning. Radien är verklig och läses mot linjalen.')
+  const wo=windOpts('weather')
+  b=sec(root,{kicker:'Vind · cell och vindros',title:'Vind '+where,meta:['Enhet km/h',Number.isFinite(wo.dir)?'Från '+compass(wo.dir)+' · '+num(wo.dir,0)+'°':{text:'Riktning saknas',error:true}]})
+  windCell(b,metric('weather','Vind km/h'),wo)
+  note(b,'Cellens radie är medelvinden och läses mot linjalen. Orange visare: varifrån vinden kommer. Streckad ring: byar. Staplarna runt om visar hur ofta vinden kommit från varje håll senaste dygnet. Saknas riktningen ritas ingen visare.')
   // §05 nyheter
   b=sec(root,{kicker:'Urval ur flöden',title:'Nyhetsurval'})
   for(const id of ['geopolitics','science','health','transport']){
@@ -680,7 +747,7 @@ function overview(){
   b=sec(root,{wide:true,kicker:'USGS · M4,5+ senaste dygnet',title:'Jordbävningar'+(q?.points?.length?' · '+q.points.length+' st':''),meta:stateMeta('disasters')})
   if(q?.points?.length) quakeMap(b,q.points); else el('p','Inga koordinater i senaste hämtningen.',b).className='status'
   // §08 katalog
-  b=sec(root,{wide:true,kicker:'18 områden',title:'Alla områden och datastatus'})
+  b=sec(root,{wide:true,kicker:enabled.length+' områden',title:'Alla områden och datastatus'})
   const list=el('div','',b);list.className='directory'
   for(const id of enabled){
     const button=el('button','',list)
@@ -707,7 +774,7 @@ function moduleView(id){
   if(id==='weather'){
     const cols=el('div','',b);cols.className='cols'
     dial(el('div','',cols),series(id,'Temperatur °C',1.05),metric(id,'Temperatur °C'))
-    windCell(el('div','',cols),metric(id,'Vind km/h'))
+    windCell(el('div','',cols),metric(id,'Vind km/h'),windOpts(id))
   }
   if(id==='solar'){const kp=metric(id,'Kp-index');bandScale(b,{bands:[0,1,2,3,4,5,6,7,8].map(i=>[i,i+1]),value:kp,limit:5,limitLabel:'storm Kp 5',aria:Number.isFinite(kp)?'Kp-index '+num(kp,2)+' på skalan 0 till 9':'Kp-index saknas'});el('p',!Number.isFinite(kp)?'Kp-index saknas':kp>=5?'Geomagnetisk storm enligt Kp-skalan':'Under stormgränsen Kp 5',b).className=Number.isFinite(kp)&&kp<5?'status':'status error'}
   if(id==='environment'){
@@ -728,6 +795,7 @@ function moduleView(id){
     const r=el('div','',m);r.className='read'
     el('span',typeof value==='number'?num(value,unit==='kr/kWh'?3:2):String(value??'Saknas'),r).className='big pop'
     if(unit) el('span',unit,r).className='unit'
+    if(key==='Vindriktning °'){el('p',Number.isFinite(value)?'Från '+compass(value)+'. Riktningen visas i vindrosen ovan i stället för som kurva.':'Riktning saknas.',m).className='hint';continue}
     if(typeof value==='number') lineChart(m,{pts:series(id,key,days),unit,dec:unit==='kr/kWh'?3:2,label:label})
   }
   for(const item of d.items||[]) el('p',item,b)
@@ -939,7 +1007,7 @@ async function init(){
   $('importJson').disabled=false
   redraw()
   refresh()
-  if(place) loadLocal()
+  if(place) loadLocal(); else loadFill()
   setInterval(checkAge,30000)
   function resume(){
     if(document.hidden) return
@@ -949,7 +1017,7 @@ async function init(){
   document.addEventListener('visibilitychange',resume)
   window.addEventListener('pageshow',resume)
   window.addEventListener('online',refresh)
-  setInterval(()=>{if(!document.hidden){refresh();if(place) loadLocal()}},900000)
+  setInterval(()=>{if(!document.hidden){refresh();if(place) loadLocal(); else loadFill()}},900000)
 }
 if('serviceWorker'in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
@@ -957,26 +1025,25 @@ async function json(url){let r=await fetch(url);if(!r.ok)throw Error('HTTP '+r.s
 async function loadLocal(){
  const p=place;if(!p)return;localData={...Object.fromEntries(localHistory().flatMap(h=>Object.entries(h.data))) };redraw();
  const base='latitude='+encodeURIComponent(p.latitude)+'&longitude='+encodeURIComponent(p.longitude)+'&timezone=auto';
- const forecast='https://api.open-meteo.com/v1/forecast?'+base+'&current=temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m,precipitation,soil_moisture_0_to_1cm,soil_temperature_0cm&daily=sunrise,sunset,daylight_duration&forecast_days=1';
+ const forecast='https://api.open-meteo.com/v1/forecast?'+base+'&current=temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,soil_moisture_0_to_1cm,soil_temperature_0cm&daily=sunrise,sunset,daylight_duration&forecast_days=1';
  const shared=json(forecast);
  const air='https://air-quality-api.open-meteo.com/v1/air-quality?'+base;
  const end=new Date(Date.now()-7*86400000).toISOString().slice(0,10),start=new Date(Date.now()-36*86400000).toISOString().slice(0,10);
  const archive='https://archive-api.open-meteo.com/v1/archive?'+base+'&start_date='+start+'&end_date='+end+'&daily=temperature_2m_mean,precipitation_sum';
  const jobs={
- weather:[forecast,d=>({metrics:{'Temperatur °C':d.current.temperature_2m,'Luftfuktighet %':d.current.relative_humidity_2m,'Lufttryck hPa':d.current.surface_pressure,'Vind km/h':d.current.wind_speed_10m,'Nederbörd mm':d.current.precipitation}})],
+ weather:[forecast,d=>({metrics:{'Temperatur °C':d.current.temperature_2m,'Luftfuktighet %':d.current.relative_humidity_2m,'Lufttryck hPa':d.current.surface_pressure,'Vind km/h':d.current.wind_speed_10m,'Nederbörd mm':d.current.precipitation,...(Number.isFinite(d.current.wind_direction_10m)?{'Vindriktning °':d.current.wind_direction_10m}:{}),...(Number.isFinite(d.current.wind_gusts_10m)?{'Byar km/h':d.current.wind_gusts_10m}:{})}})],
  astronomy:[forecast,d=>({metrics:{'Dagsljus timmar':d.daily.daylight_duration[0]/3600},items:['Soluppgång: '+d.daily.sunrise[0],'Solnedgång: '+d.daily.sunset[0]]})],
  environment:[air+'&current=pm10,pm2_5,european_aqi',d=>({metrics:{'PM10 µg/m³':d.current.pm10,'PM2,5 µg/m³':d.current.pm2_5,'Europeiskt luftkvalitetsindex':d.current.european_aqi},items:['Modellberäknad luftkvalitet.']})],
  hydrology:[forecast,d=>({metrics:{'Markfukt m³/m³':d.current.soil_moisture_0_to_1cm,'Marktemperatur °C':d.current.soil_temperature_0cm}})],
  climate:[archive,d=>{let t=d.daily.temperature_2m_mean,r=d.daily.precipitation_sum;if(t.length!==30||r.length!==30||[...t,...r].some(x=>!Number.isFinite(x)))throw Error('Ofullständig period');return {metrics:{'Medeltemperatur 30 dagar °C':t.reduce((a,b)=>a+b,0)/30,'Nederbörd 30 dagar mm':r.reduce((a,b)=>a+b,0)},items:[start+' – '+end+' · historisk modellserie']}}]
  };
- const hourlyUrl='https://api.open-meteo.com/v1/forecast?'+base+'&hourly='+Object.values(HOURLY).join(',')+'&past_days=7&forecast_days=1'
- json(hourlyUrl).then(d=>{if(place===p){localHourly={key:placeKey(p),rows:parseHourly(d)};redraw()}}).catch(()=>{if(place===p) localHourly={key:null,rows:[]}})
+ loadFill()
  await Promise.all(Object.entries(jobs).map(async ([id,[url,parse]])=>{let result;try{result={...parse(await (url===forecast?shared:json(url))),source:url,time:new Date().toISOString()};}catch(e){result={error:e.message}}if(place===p){if(!result.error){localData[id]=result;rememberLocal(p,id,result);await saveArchive()}else localData[id]={...localData[id],error:result.error};redraw()}}));
 }
 function choose(p){place=p;try{localStorage.setItem('ais-place',JSON.stringify(p))}catch{};$('placeStatus').textContent='Vald ort: '+p.name;loadLocal()}
 $('placeStatus').textContent=place?'Vald ort: '+place.name:'Ingen egen ort vald. Visar Hebys arkiv.';
 $('placeForm').onsubmit=async e=>{e.preventDefault();let box=$('placeResults');box.replaceChildren();try{let d=await json('https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent($('placeQuery').value.trim())+'&count=10&language=sv&format=json');for(const p of d.results||[]){let b=el('button',[p.name,p.admin1,p.country].filter(Boolean).join(' · '),box);b.type='button';b.onclick=()=>{choose({name:p.name,latitude:p.latitude,longitude:p.longitude});box.replaceChildren()}}if(!d.results?.length)el('p','Ingen ort hittades.',box)}catch(e){el('p','Sökning misslyckades: '+e.message,box)}};
-$('resetPlace').onclick=()=>{place=null;localData={};try{localStorage.removeItem('ais-place')}catch{};$('placeStatus').textContent='Ingen egen ort vald. Visar Hebys arkiv.';render()};
+$('resetPlace').onclick=()=>{place=null;localData={};try{localStorage.removeItem('ais-place')}catch{};$('placeStatus').textContent='Ingen egen ort vald. Visar Hebys arkiv.';render();loadFill()};
 
 let archiveCurrent=null,places={},dbPromise;
 function db(){return dbPromise??=new Promise((resolve,reject)=>{let q=indexedDB.open('aispheria-archive',1);q.onupgradeneeded=()=>q.result.createObjectStore('archive');q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)})}

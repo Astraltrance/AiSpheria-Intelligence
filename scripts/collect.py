@@ -8,7 +8,7 @@ from functools import cache
 from zoneinfo import ZoneInfo
 STOCKHOLM = ZoneInfo('Europe/Stockholm')
 FORECAST = ('https://api.open-meteo.com/v1/forecast?latitude=59.94&longitude=16.86'
-            '&current=temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m,precipitation,soil_moisture_0_to_1cm,soil_temperature_0cm'
+            '&current=temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,soil_moisture_0_to_1cm,soil_temperature_0cm'
             '&daily=sunrise,sunset,daylight_duration&timezone=Europe%2FStockholm&forecast_days=1')
 MET = 'https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=59.94&lon=16.86'
 
@@ -56,7 +56,11 @@ def collect_module(key, fn):
         return dict(source=MET, fallback=True, partial_error=key=='hydrology', metrics=metrics, items=items)
 
 def weather():
-    u=FORECAST;d=forecast(u)['current'];return {'source':u,'metrics':{k:d[v] for k,v in [('Temperatur °C','temperature_2m'),('Luftfuktighet %','relative_humidity_2m'),('Lufttryck hPa','surface_pressure'),('Vind km/h','wind_speed_10m'),('Nederbörd mm','precipitation')]}}
+    u=FORECAST;d=forecast(u)['current'];metrics={k:d[v] for k,v in [('Temperatur °C','temperature_2m'),('Luftfuktighet %','relative_humidity_2m'),('Lufttryck hPa','surface_pressure'),('Vind km/h','wind_speed_10m'),('Nederbörd mm','precipitation')]}
+    # Riktning och byar är tillägg: saknas de visas bara styrkan, resten av vädret påverkas inte
+    for k,v in [('Vindriktning °','wind_direction_10m'),('Byar km/h','wind_gusts_10m')]:
+        if isinstance(d.get(v),(int,float)): metrics[k]=d[v]
+    return {'source':u,'metrics':metrics}
 def solar():
     u='https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json';d=js(u)
     if isinstance(d[-1],dict):
@@ -182,6 +186,7 @@ def hydrology():
 def disasters():
     u='https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson';d=js(u)['features'];return {'source':u,'metrics':{'Jordbävningar M4,5+ senaste dygnet':len(d)},'points':[{'lon':x['geometry']['coordinates'][0],'lat':x['geometry']['coordinates'][1],'mag':x['properties']['mag'],'place':x['properties']['place']} for x in d if x.get('geometry') and x['properties']['mag'] is not None],'items':[f"M {x['properties']['mag']} – {x['properties']['place']}" for x in d[:15]]}
 from topics import FEEDS, reports, satellites, transport
+from fuel import fuel
 
 def run_info(data):
     import os
@@ -204,7 +209,7 @@ def run_info(data):
 
 if __name__ == '__main__':
     old=json.loads((P/'current.json').read_text()) if (P/'current.json').exists() else {};data={}
-    for key,fn in [('weather',weather),('solar',solar),('security',security_extended),('disasters',disasters),('astronomy',astronomy),('environment',environment),('energy',energy),('hydrology',hydrology),('solarwind',solarwind),('economy',economy),('climate',climate),('globalhazards',globalhazards),('cyber',cyber),('satellites',lambda: satellites(js)),('transport',lambda: transport(js)),*[(topic,lambda topic=topic: reports(topic,get)) for topic in FEEDS]]:
+    for key,fn in [('weather',weather),('solar',solar),('security',security_extended),('disasters',disasters),('astronomy',astronomy),('environment',environment),('energy',energy),('hydrology',hydrology),('solarwind',solarwind),('economy',economy),('fuel',lambda: fuel(get, previous=old.get('data',{}).get('fuel'))),('climate',climate),('globalhazards',globalhazards),('cyber',cyber),('satellites',lambda: satellites(js)),('transport',lambda: transport(js)),*[(topic,lambda topic=topic: reports(topic,get)) for topic in FEEDS]]:
         try:data[key]={**collect_module(key, fn),'time':now()}
         except Exception as e:data[key]={**old.get('data',{}).get(key,{}),'error':type(e).__name__+': '+str(e)}
     record={'time':now(),'data':data,'run':run_info(data)};(P/'current.json').write_text(json.dumps(record,ensure_ascii=False));h=json.loads((P/'history.json').read_text()) if (P/'history.json').exists() else [];snapshot = {k:v for k,v in data.items() if not v.get('error')}

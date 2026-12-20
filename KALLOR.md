@@ -64,6 +64,20 @@ Kurvor visar upp till 24 mätningar per källa. Skillnaden avser föregående ti
 - Vinden visas som en symmetrisk cell eftersom insamlingen bara har vindstyrka. Ingen riktning ritas.
 - Luftkvaliteten placeras på Open-Meteos europeiska indexgränser 20, 40, 60, 80 och 100.
 
-## Egen ort: timvärden
+## Timvärden för Heby och egen ort (2.0 beta 4)
 
-För en egen ort hämtar webbläsaren Open-Meteos timvärden för de senaste sju dygnen (`hourly=temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m&past_days=7`). De är modellberäknade, precis som de aktuella värdena, och fyller tiden då appen inte var öppen. Tid räknas om med `utc_offset_seconds`. Värden som inte är tal och tider i framtiden utesluts. Timvärdena sparas inte i den lokala historiken.
+Webbläsaren hämtar Open-Meteos timvärden för de senaste sju dygnen för Heby (59,94 N, 16,86 Ö) eller den valda orten:
+- Forecast: `hourly=temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m,soil_moisture_0_to_1cm,soil_temperature_0cm&past_days=7`
+- Air quality: `hourly=pm10,pm2_5,european_aqi&past_days=7`
+
+Värdena är modellberäknade och fyller bara uppehåll på mer än 75 minuter mellan riktiga mätningar. De hålls i minnet i högst en timme och sparas aldrig i historiken. Tid räknas om med `utc_offset_seconds`. Värden som inte är tal och tider i framtiden utesluts. Källorna hämtas var för sig. Misslyckas en av dem visas luckor för de områden den gäller. Nederbörd fylls inte i.
+
+## Vindriktning och byar (2.0 beta 4)
+
+Open-Meteo `current=wind_direction_10m,wind_gusts_10m` (grader, varifrån vinden blåser, och km/h). Insamlingen sparar dem som "Vindriktning °" och "Byar km/h" bara när de är tal. Vindrosen räknar riktningarna från det senaste dygnets mätningar och timvärden.
+
+## Drivmedel och olja (2.0 beta 4)
+
+- **Preem listpriser** (https://www.preem.se/foretag/listpriser/). Det är samma källa som bensinpriserna.se använder. HTML-tabellen innehåller pris inklusive moms och ett "gäller från"-datum. Listpriserna är riktpriser, inte pumppriser på enskilda stationer. Bara kända produkter godtas: bensin 95 och 98, diesel, HVO100 och E85 i kr/l, samt fordonsgas i kr/kg. Godtagbart intervall är 5–80 kr, och datumet får ligga högst tre dagar framåt. Om bensin 95 eller diesel saknas räknas källan som fel. Ingen nyckel behövs.
+- **EIA Brent spot (RBRTE)** (https://www.eia.gov/dnav/pet/hist_xls/RBRTEd.xls). USD per fat, dagliga värden, publicerade med några dagars fördröjning. Det är amerikansk statlig data, fri att använda. Filen läses med xlrd 2.0.1: blad "Data 1", rubriken måste innehålla "Brent", och värdet ska vara 5–400 USD och högst 21 dagar gammalt. Filen svarar ibland med 403. Hämtningen görs om en gång, och sedan används föregående värde om det är högst 21 dagar gammalt, med en notering. FRED nekar automatiska anrop och används inte.
+- Preem och EIA hämtas oberoende av varandra. Fel i den ena redovisas som delvis fel. Fel i båda gör att området visas som fel.
