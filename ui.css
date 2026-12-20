@@ -211,6 +211,45 @@ form{margin-bottom:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .qlist button{border:0;width:100%;text-align:left;display:flex;gap:12px;font-family:var(--sans);font-size:14px;letter-spacing:0;padding:6px 4px;min-height:44px;align-items:center}
 .qlist button .code{font-family:var(--mono);font-weight:600;min-width:52px}
 .qlist button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.globe{border:1px solid var(--line2)}
+.gbar{display:flex;flex-wrap:wrap;gap:10px 18px;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line2)}
+.seg{display:flex}
+.seg button+button{border-left:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.layers{display:flex;flex-wrap:wrap;gap:8px}
+.layers button{display:flex;gap:8px;align-items:center}
+.layers button svg path{fill:none;stroke:currentColor;stroke-width:1.6}
+.layers button[aria-pressed=true]{background:none;color:var(--ink);border-color:var(--ink2)}
+.layers button[aria-pressed=true]:hover{background:none;color:var(--signal-t);border-color:var(--signal-t)}
+.layers button[aria-pressed=false]{color:var(--dim);border-color:var(--line2);text-decoration:line-through}
+.layers .n{color:var(--muted)}
+.gwrap{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+.gleft{padding:14px;border-right:1px solid var(--line2);display:flex;flex-direction:column;gap:8px;min-width:0}
+.gcenter{margin:0;text-align:center;font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.gsvg{display:block;width:100%;max-width:620px;margin:0 auto;height:auto;touch-action:pan-y;cursor:grab;outline:none}
+.gsvg.flat{max-width:none;cursor:default;background:var(--panel)}
+.gsvg:focus-visible{outline:2px solid var(--signal);outline-offset:4px}
+.gsvg .grim{fill:var(--panel);stroke:var(--line)}
+.gsvg .ggrat{fill:none;stroke:var(--line2);vector-effect:non-scaling-stroke}
+.gsvg .gland{fill:none;stroke:var(--ink2);stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.gsvg .gland.flat{fill:var(--fill);stroke:var(--dim)}
+.gsvg .gtrack{fill:none;stroke:var(--muted);stroke-dasharray:4 5;vector-effect:non-scaling-stroke}
+.gsvg .gm{fill:none;stroke:var(--ink);stroke-width:1.4;vector-effect:non-scaling-stroke;cursor:pointer}
+.gsvg .gm.quakes{fill:var(--fill)}
+.gsvg .gm.sel{stroke:var(--signal);stroke-width:2}
+.gsvg .gm.quakes.sel{fill:var(--signal)}
+.gsvg .gsel{fill:none;stroke:var(--signal);stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
+.gtools{display:flex;flex-wrap:wrap;gap:8px}
+.gtools [hidden]{display:none}
+.gright{display:flex;flex-direction:column;min-width:0}
+.gdet{padding:12px 14px;border-bottom:1px solid var(--line2)}
+.gdet h3{margin:4px 0}
+.glist{max-height:520px;overflow-y:auto;margin:0;border-top:0}
+.glist .t{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.glist .gside{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.qlist button[aria-pressed=true] .gside{color:inherit}
+.globe>.hint{padding:10px 14px;margin:0;border-top:1px solid var(--line2)}
+@media (max-width:860px){.gwrap{grid-template-columns:minmax(0,1fr)}.gleft{border-right:0;border-bottom:1px solid var(--line2)}}
 
 /* Sveriges lägesbild */
 .threat{border:1px solid var(--line);padding:14px 16px;margin-bottom:16px;background:var(--panel)}

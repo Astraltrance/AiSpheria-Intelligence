@@ -105,7 +105,7 @@ def globalhazards():
         for category in event.get('categories',[]):
             title=category['title'];counts[title]=counts.get(title,0)+1
         items.append(event['title'])
-    return {'source':u,'metrics':{'Öppna naturhändelser (max 100)':len(events),**counts},'items':['NASA EONET: urval av öppna händelser under 30 dagar, inte komplett global statistik.']+items[:20]}
+    return {'source':u,'metrics':{'Öppna naturhändelser (max 100)':len(events),**counts},'points':eonet_points(events),'items':['NASA EONET: urval av öppna händelser under 30 dagar, inte komplett global statistik.']+items[:20]}
 def cyber():
     u='https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json'
     try:
@@ -188,6 +188,7 @@ def disasters():
     u='https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson';d=js(u)['features'];return {'source':u,'metrics':{'Jordbävningar M4,5+ senaste dygnet':len(d)},'points':[{'lon':x['geometry']['coordinates'][0],'lat':x['geometry']['coordinates'][1],'mag':x['properties']['mag'],'place':x['properties']['place']} for x in d if x.get('geometry') and x['properties']['mag'] is not None],'items':[f"M {x['properties']['mag']} – {x['properties']['place']}" for x in d[:15]]}
 from topics import FEEDS, reports, satellites, transport
 from fuel import fuel
+from places import eonet_points
 
 def run_info(data):
     import os
