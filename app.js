@@ -581,7 +581,7 @@ function daylight(parent,items){
   svgText(svg,r1(X(up)-6),12,hm(up),{'font-size':11.5,'text-anchor':'end'});svgText(svg,r1(X(down)+6),12,hm(down),{'font-size':11.5})
 }
 
-/* Jordbävningar på världskarta (Natural Earth), med synkroniserad lista */
+/* Kustlinjer (Natural Earth) för jordglob och platt karta */
 let land=null,landState='väntar'
 async function loadLand(){
   if(landState!=='väntar') return
@@ -594,28 +594,189 @@ async function loadLand(){
   redraw()
 }
 window.addEventListener('online',()=>{if(landState==='fel') landState='väntar'})
-function quakeMap(parent,points){
-  const pts=(points||[]).filter(p=>Number.isFinite(p.mag)&&Number.isFinite(p.lon)&&Number.isFinite(p.lat)&&Math.abs(p.lat)<=90&&Math.abs(p.lon)<=180).sort((a,b)=>b.mag-a.mag)
-  const svg=svgEl('svg',{viewBox:'0 0 360 180',class:'map',role:'img','aria-label':'Världskarta med '+pts.length+' jordbävningar M4,5 eller större. Listan under kartan innehåller samma händelser.'},parent)
-  for(let x=0;x<=360;x+=30) svgEl('line',{x1:x,x2:x,y1:0,y2:180,class:'grat'},svg)
-  for(let y=0;y<=180;y+=30) svgEl('line',{x1:0,x2:360,y1:y,y2:y,class:'grat'},svg)
-  if(land) svgEl('path',{d:land,class:'land'},svg)
-  else{loadLand();el('p',landState==='fel'?'Kartan kunde inte läsas. Visar koordinatnät utan kustlinjer.':'Läser kartan…',parent).className='status'}
-  const marks=[],list=el('ol','',parent);list.className='qlist'
-  const pick=i=>{
-    marks.forEach((m,j)=>m.classList.toggle('sel',i===j))
-    list.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
+/* ---- Jordglob med platslager (steg 4). Globen visas först, platt karta som alternativ. ----
+   Lager: jordbävningar (USGS), naturhändelser (NASA EONET) och ISS (Where the ISS at?).
+   Ortografisk projektion i SVG, kustlinjer som linjer i ritningsstil. Ingen yttre kod. */
+const GLOBE={lon:null,lat:20,sel:null,layers:{quakes:true,eonet:true,iss:true},
+  view:(()=>{try{return localStorage.getItem('ais-globe-view')==='platt'?'platt':'glob'}catch{return 'glob'}})()}
+let landRings=null,landFrom=null,globeAnim=0
+function rings(){
+  if(land&&landFrom!==land){
+    landRings=[];let cur=null
+    for(const m of land.matchAll(/([ML])(-?[\d.]+) (-?[\d.]+)/g)){if(m[1]==='M'){cur=[];landRings.push(cur)}cur?.push([+m[2]-180,90-m[3]])}
+    landFrom=land
   }
-  pts.forEach((p,i)=>{
-    const c=svgEl('circle',{cx:r1(p.lon+180),cy:r1(90-p.lat),r:r1(Math.max(1.6,(p.mag-3.5)*1.4)),class:'q',tabindex:-1},svg)
-    const t=svgEl('title',{},c);t.textContent='M '+num(p.mag,1)+' · '+p.place
-    c.addEventListener('click',()=>pick(i));marks.push(c)
-    const b=el('button','',el('li','',list));b.type='button';b.setAttribute('aria-pressed','false')
-    el('span','M '+num(p.mag,1),b).className='code';el('span',String(p.place||'Okänd plats'),b)
-    b.onclick=()=>pick(i)
+  return land?landRings:null
+}
+const okLL=(lon,lat)=>Number.isFinite(lon)&&Number.isFinite(lat)&&Math.abs(lon)<=180&&Math.abs(lat)<=90
+// ISS: direkt position och spår ±40 minuter från Where the ISS at? (ingen nyckel), annars insamlingens senaste position
+let issLive={at:0,state:'väntar',pos:null,track:[]}
+async function loadIss(){
+  if(issLive.state==='hämtas'||Date.now()-issLive.at<60000) return
+  issLive.state='hämtas'
+  try{
+    const now=Math.floor(Date.now()/1000),ts=[];for(let k=-4;k<=5;k++) ts.push(now+k*600)
+    const r=await fetch('https://api.wheretheiss.at/v1/satellites/25544/positions?units=kilometers&timestamps='+ts.join(','),{cache:'no-store'})
+    if(!r.ok) throw Error('HTTP '+r.status)
+    const rows=(await r.json()).filter(p=>okLL(p?.longitude,p?.latitude)&&Number.isFinite(p?.timestamp)).sort((a,b)=>a.timestamp-b.timestamp)
+    const at=rows.find(p=>p.timestamp===now)
+    if(!at) throw Error('saknar aktuell position')
+    issLive={at:Date.now(),state:'klar',pos:{lon:at.longitude,lat:at.latitude,t:now*1000},track:rows.map(p=>[p.longitude,p.latitude])}
+  }catch{issLive={...issLive,at:Date.now(),state:'fel'}}
+  drawGlobes(true)
+}
+function placeItems(){
+  const out=[]
+  for(const p of current.disasters?.points||[]) if(okLL(p.lon,p.lat)&&Number.isFinite(p.mag))
+    out.push({id:'q'+p.lon+','+p.lat,layer:'quakes',lon:p.lon,lat:p.lat,mag:p.mag,code:'M '+num(p.mag,1),title:String(p.place||'Okänd plats'),kind:'Jordbävning · USGS',detail:'Magnitud '+num(p.mag,1)})
+  for(const p of current.globalhazards?.points||[]) if(okLL(p.lon,p.lat))
+    out.push({id:'e'+p.lon+','+p.lat+String(p.title).slice(0,20),layer:'eonet',lon:p.lon,lat:p.lat,code:String(p.code||'ANNAT').slice(0,6),title:String(p.title||'Naturhändelse'),kind:String(p.category||'Naturhändelse')+' · NASA EONET',detail:p.date?'Senast observerad '+String(p.date).slice(0,10):''})
+  const saved=(current.satellites?.points||[]).find(p=>okLL(p.lon,p.lat)),live=issLive.state==='klar'?issLive.pos:null
+  const iss=live||(saved&&{lon:saved.lon,lat:saved.lat,t:Date.parse(saved.time)})
+  if(iss) out.push({id:'iss',layer:'iss',lon:iss.lon,lat:iss.lat,code:'ISS',title:'Internationella rymdstationen',kind:'Satellit · Where the ISS at?',
+    detail:(live?'Direkt position ':'Position från insamlingen ')+(Number.isFinite(iss.t)?clock(iss.t):''),stale:!live})
+  return out
+}
+const motionOk=()=>document.documentElement.dataset.motion!=='off'&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+function projector(){
+  const r=Math.PI/180,l0=GLOBE.lon*r,p0=GLOBE.lat*r,sp0=Math.sin(p0),cp0=Math.cos(p0)
+  return (lon,lat)=>{const l=lon*r-l0,p=lat*r,cp=Math.cos(p),sp=Math.sin(p),cl=Math.cos(l)
+    return [300+270*cp*Math.sin(l),300-270*(cp0*sp-sp0*cp*cl),sp0*sp+cp0*cp*cl]}
+}
+function globeGoTo(it,animate){
+  if(!it) return
+  cancelAnimationFrame(globeAnim)
+  GLOBE.sel=it.id??GLOBE.sel
+  const tl=it.lon,ta=Math.max(-70,Math.min(70,it.lat))
+  if(!animate||!motionOk()||GLOBE.view!=='glob'||GLOBE.lon==null){GLOBE.lon=tl;GLOBE.lat=ta;drawGlobes(true);return}
+  const l0=GLOBE.lon,a0=GLOBE.lat,dl=((tl-l0+540)%360)-180,da=ta-a0,t0=performance.now()
+  drawGlobes(true)
+  const step=now=>{const k=Math.min(1,(now-t0)/600),e=1-Math.pow(1-k,3);GLOBE.lon=l0+dl*e;GLOBE.lat=a0+da*e;drawGlobes(false);if(k<1) globeAnim=requestAnimationFrame(step)}
+  globeAnim=requestAnimationFrame(step)
+}
+const biggestQuake=()=>placeItems().filter(i=>i.layer==='quakes').sort((a,b)=>b.mag-a.mag)[0]
+function drawGlobes(full){for(const g of document.querySelectorAll('.globe')) g._draw?.(full)}
+// Storcirkel mellan två punkter, för ISS-spåret
+function arc(a,b,n){const r=Math.PI/180,v=([lo,la])=>[Math.cos(la*r)*Math.cos(lo*r),Math.cos(la*r)*Math.sin(lo*r),Math.sin(la*r)]
+  const A=v(a),B=v(b),out=[];for(let i=0;i<=n;i++){const t=i/n,x=A[0]*(1-t)+B[0]*t,y=A[1]*(1-t)+B[1]*t,z=A[2]*(1-t)+B[2]*t;out.push([Math.atan2(y,x)/r,Math.atan2(z,Math.hypot(x,y))/r])}return out}
+function globe(parent,o={}){
+  const box=el('div','',parent);box.className='globe'
+  const bar=el('div','',box);bar.className='gbar'
+  const views=el('div','',bar);views.className='seg';views.setAttribute('role','group');views.setAttribute('aria-label','Visning')
+  const vb={}
+  for(const [id,label] of [['glob','Glob'],['platt','Platt karta']]){const b=el('button',label,views);b.type='button';b.onclick=()=>{GLOBE.view=id;try{localStorage.setItem('ais-globe-view',id)}catch{};drawGlobes(true)};vb[id]=b}
+  const lay=el('div','',bar);lay.className='layers';lay.setAttribute('role','group');lay.setAttribute('aria-label','Lager')
+  const glyph={quakes:'M2 7a5 5 0 1 0 10 0a5 5 0 1 0 -10 0',eonet:'M7 1.5L12.5 7L7 12.5L1.5 7Z',iss:'M1 7H13M7 1V13M4 4h6v6H4Z'}
+  const lb={}
+  for(const [id,label] of [['quakes','Jordbävningar'],['eonet','Naturhändelser'],['iss','ISS']]){
+    const b=el('button','',lay);b.type='button'
+    const s=svgEl('svg',{viewBox:'0 0 14 14',width:14,height:14,'aria-hidden':'true'},b);svgEl('path',{d:glyph[id]},s)
+    el('span',label,b);const n=el('span','',b);n.className='n'
+    b.onclick=()=>{GLOBE.layers[id]=!GLOBE.layers[id];drawGlobes(true)};lb[id]={b,n}
+  }
+  const wrap=el('div','',box);wrap.className='gwrap'
+  const left=el('div','',wrap);left.className='gleft'
+  const center=el('p','',left);center.className='gcenter'
+  const svg=svgEl('svg',{tabindex:0,role:'img',class:'gsvg'},left)
+  const hint=el('p','',left);hint.className='hint'
+  const tools=el('div','',left);tools.className='gtools'
+  const tb=(label,fn,aria)=>{const b=el('button',label,tools);b.type='button';if(aria)b.setAttribute('aria-label',aria);b.onclick=fn;return b}
+  tb('Centrera största',()=>globeGoTo(biggestQuake(),true))
+  tb('Sverige',()=>globeGoTo({lon:16,lat:60},true))
+  const rot=[tb('◂ 30°',()=>{GLOBE.lon-=30;drawGlobes(false)},'Vrid globen 30 grader västerut'),tb('30° ▸',()=>{GLOBE.lon+=30;drawGlobes(false)},'Vrid globen 30 grader österut')]
+  const right=el('div','',wrap);right.className='gright'
+  const det=el('div','',right);det.className='gdet'
+  const list=el('ol','',right);list.className='qlist glist'
+  const foot=el('p','Ortografisk projektion. Kartdata Natural Earth (fri användning) via world-atlas (ISC). Endast källornas egna koordinater visas.',box);foot.className='hint'
+  if(!land) loadLand()
+  // Fokus för modulvyer: välj första punkten i lagret om valet ligger i ett annat lager
+  // Innan data har laddats centreras globen på Sverige och väljer sedan när platser finns (GLOBE.auto)
+  const all0=placeItems(),first=id=>id==='quakes'?biggestQuake():all0.find(i=>i.layer===id)
+  const target=(o.focus&&first(o.focus))||biggestQuake()
+  if(GLOBE.lon==null||GLOBE.auto){GLOBE.auto=!target;globeGoTo(target||{lon:16,lat:60},false)}
+  else if(o.focus&&!all0.some(i=>i.id===GLOBE.sel&&i.layer===o.focus)) globeGoTo(first(o.focus),false)
+  let rows=[]
+  const draw=full=>{
+    const g=GLOBE.view==='glob',items=placeItems(),on=items.filter(i=>GLOBE.layers[i.layer])
+    if(GLOBE.layers.iss) loadIss()
+    const P=projector(),vis=(lon,lat)=>{const p=P(lon,lat);return p[2]>0.02?p:null}
+    svg.replaceChildren()
+    svg.setAttribute('viewBox',g?'0 0 600 600':'0 0 360 180');svg.classList.toggle('flat',!g)
+    const line=pts=>{let d='',pen=false,prev=null
+      for(const [lo,la] of pts){
+        if(g){const p=P(lo,la);if(p[2]<0.005){pen=false;continue}d+=(pen?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1);pen=true}
+        else{if(prev!=null&&Math.abs(lo-prev)>180)pen=false;d+=(pen?'L':'M')+(lo+180).toFixed(1)+' '+(90-la).toFixed(1);pen=true;prev=lo}
+      }return d}
+    let grat=''
+    if(g){svgEl('circle',{cx:300,cy:300,r:270,class:'grim'},svg)
+      for(let lo=-180;lo<180;lo+=30){const p=[];for(let la=-90;la<=90;la+=3)p.push([lo,la]);grat+=line(p)}
+      for(let la=-60;la<=60;la+=30){const p=[];for(let lo=-180;lo<=180;lo+=3)p.push([lo,la]);grat+=line(p)}}
+    else{for(let x=0;x<=360;x+=30)grat+='M'+x+' 0V180';for(let y=0;y<=180;y+=30)grat+='M0 '+y+'H360'}
+    svgEl('path',{d:grat,class:'ggrat'},svg)
+    const R=rings()
+    if(R) svgEl('path',{d:g?R.map(line).join(''):land,class:g?'gland':'gland flat'},svg)
+    if(GLOBE.layers.iss&&issLive.track.length>1){let t=[];for(let i=1;i<issLive.track.length;i++)t=t.concat(arc(issLive.track[i-1],issLive.track[i],12));svgEl('path',{d:line(t),class:'gtrack'},svg)}
+    let hidden=0
+    for(const it of on){
+      const p=g?vis(it.lon,it.lat):[it.lon+180,90-it.lat]
+      if(!p){hidden++;continue}
+      const [x,y]=p,k=g?1:0.4,sel=it.id===GLOBE.sel
+      let d
+      if(it.layer==='quakes'){const r=(3+Math.max(0,it.mag-4.3)*4.5)*k;d=`M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0`}
+      else if(it.layer==='eonet'){const r=6.5*k;d=`M${x} ${y-r}L${x+r} ${y}L${x} ${y+r}L${x-r} ${y}Z`}
+      else{const r=8*k;d=`M${x-r} ${y}H${x+r}M${x} ${y-r}V${y+r}M${x-r*.6} ${y-r*.6}h${r*1.2}v${r*1.2}h${-r*1.2}Z`}
+      const m=svgEl('path',{d,class:'gm '+it.layer+(sel?' sel':'')},svg)
+      const t=svgEl('title',{},m);t.textContent=it.code+' · '+it.title
+      m.addEventListener('click',()=>globeGoTo(it,true))
+      if(sel){const r=g?17:6;svgEl('path',{d:`M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0`,class:'gsel'},svg)}
+    }
+    const fmt=v=>num(Math.abs(v),1)
+    center.textContent=g?'Centrum '+fmt(GLOBE.lat)+'° '+(GLOBE.lat>=0?'N':'S')+' · '+fmt(((GLOBE.lon+540)%360)-180)+'° '+(((GLOBE.lon+540)%360)-180>=0?'Ö':'V'):'Ekvirektangulär karta'
+    const counts={quakes:0,eonet:0,iss:0};items.forEach(i=>counts[i.layer]++)
+    svg.setAttribute('aria-label',(g?'Jordglob':'Världskarta')+' med '+on.length+' platser: '+counts.quakes+' jordbävningar, '+counts.eonet+' naturhändelser'+(counts.iss?' och ISS':'')+'. Listan bredvid innehåller samma platser.')
+    const notes=[]
+    if(g) notes.push('Dra för att vrida · piltangenter vrider 10° · Home centrerar största')
+    if(hidden) notes.push(hidden+' platser på baksidan, välj i listan')
+    if(GLOBE.layers.iss&&issLive.state==='fel') notes.push('ISS: direkt position kunde inte hämtas, visar insamlingens')
+    if(landState==='fel') notes.push('Kustlinjerna kunde inte läsas, visar gradnät')
+    hint.textContent=notes.join(' · ')
+    rot.forEach(b=>b.hidden=!g)
+    if(!full){rows.forEach(r=>r.side.textContent=r.it.stale?'äldre':g&&!vis(r.it.lon,r.it.lat)?'baksidan':'');return}
+    vb.glob.setAttribute('aria-pressed',String(g));vb.platt.setAttribute('aria-pressed',String(!g))
+    for(const id in lb){lb[id].b.setAttribute('aria-pressed',String(GLOBE.layers[id]));lb[id].n.textContent=String(counts[id])}
+    const order={quakes:0,eonet:1,iss:2}
+    const sorted=on.slice().sort((a,b)=>order[a.layer]-order[b.layer]||(b.mag||0)-(a.mag||0))
+    list.replaceChildren();rows=[]
+    for(const it of sorted){
+      const b=el('button','',el('li','',list));b.type='button';b.setAttribute('aria-pressed',String(it.id===GLOBE.sel))
+      el('span',it.code,b).className='code';el('span',it.title,b).className='t'
+      const side=el('span',it.stale?'äldre':g&&!vis(it.lon,it.lat)?'baksidan':'',b);side.className='gside'
+      b.onclick=()=>globeGoTo(it,true);rows.push({it,side})
+    }
+    if(!sorted.length) el('li','Inga platser i valda lager.',list).className='status'
+    // Valt objekt syns i listan utan att sidan rullar
+    const pick=list.querySelector('button[aria-pressed=true]')?.parentElement
+    if(pick) list.scrollTop=Math.max(0,pick.offsetTop-list.offsetTop-list.clientHeight/3)
+    foot.textContent=(g?'Ortografisk projektion':'Ekvirektangulär karta')+'. Kartdata Natural Earth (fri användning) via world-atlas (ISC). Endast källornas egna koordinater visas.'
+    const cur=items.find(i=>i.id===GLOBE.sel)
+    det.replaceChildren()
+    if(cur){el('div','Vald · '+cur.kind,det).className='kicker';el('h3',cur.title,det)
+      el('p',[cur.detail,fmt(cur.lat)+'° '+(cur.lat>=0?'N':'S')+' · '+fmt(cur.lon)+'° '+(cur.lon>=0?'Ö':'V')].filter(Boolean).join(' · '),det).className='status'}
+    else el('p','Välj en plats i listan eller på globen.',det).className='status'
+  }
+  box._draw=draw
+  let drag=null,raf=0
+  svg.addEventListener('pointerdown',e=>{if(GLOBE.view!=='glob')return;cancelAnimationFrame(globeAnim);drag={x:e.clientX,y:e.clientY,lon:GLOBE.lon,lat:GLOBE.lat,w:svg.getBoundingClientRect().width||600};svg.setPointerCapture?.(e.pointerId)})
+  svg.addEventListener('pointermove',e=>{if(!drag)return;const k=200/drag.w;GLOBE.lon=drag.lon-(e.clientX-drag.x)*k;GLOBE.lat=Math.max(-80,Math.min(80,drag.lat+(e.clientY-drag.y)*k));if(!raf)raf=requestAnimationFrame(()=>{raf=0;drawGlobes(false)})})
+  const end=()=>{if(drag){drag=null;drawGlobes(false)}}
+  svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end)
+  svg.addEventListener('keydown',e=>{
+    const m={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,10],ArrowDown:[0,-10]}[e.key]
+    if(m&&GLOBE.view==='glob'){e.preventDefault();GLOBE.lon+=m[0];GLOBE.lat=Math.max(-80,Math.min(80,GLOBE.lat+m[1]));drawGlobes(false)}
+    else if(e.key==='Home'){e.preventDefault();globeGoTo(biggestQuake(),true)}
   })
-  if(pts.length) pick(0)
-  el('p','Ekvirektangulär karta. Kartdata Natural Earth (fri användning) via world-atlas (ISC). Endast källans koordinater visas.',parent).className='hint'
+  draw(true)
+  return box
 }
 
 /* ---- Navigering: sidomeny på bred skärm, väljare på mobil ---- */
@@ -747,8 +908,8 @@ function overview(){
   sverige(current.security,b)
   // §07 jordbävningar
   const q=current.disasters
-  b=sec(root,{wide:true,kicker:'USGS · M4,5+ senaste dygnet',title:'Jordbävningar'+(q?.points?.length?' · '+q.points.length+' st':''),meta:stateMeta('disasters')})
-  if(q?.points?.length) quakeMap(b,q.points); else el('p','Inga koordinater i senaste hämtningen.',b).className='status'
+  b=sec(root,{wide:true,kicker:'USGS · NASA EONET · ISS',title:'Jordbävningar och platsdata'+(q?.points?.length?' · '+q.points.length+' skalv':''),meta:stateMeta('disasters')})
+  globe(b)
   // §08 katalog
   b=sec(root,{wide:true,kicker:enabled.length+' områden',title:'Alla områden och datastatus'})
   const list=el('div','',b);list.className='directory'
@@ -788,7 +949,7 @@ function moduleView(id){
   }
   if(id==='energy'){const v=metric(id,'Spotpris SE3 kr/kWh'),lo=metric(id,'Dagens lägsta kr/kWh'),hi=metric(id,'Dagens högsta kr/kWh');if([v,lo,hi].every(Number.isFinite))ruler(b,{min:Math.min(0,Math.floor(lo)),max:Math.max(1,Math.ceil(hi)),value:v,range:[lo,hi],aria:'Spotpris '+num(v,2)+' kronor per kilowattimme, dagens spann '+num(lo,2)+' till '+num(hi,2)})}
   if(id==='astronomy') daylight(b,d.items)
-  if(id==='disasters'&&d.points?.length) quakeMap(b,d.points)
+  if(id==='disasters'||id==='globalhazards'||id==='satellites') globe(b,{focus:{disasters:'quakes',globalhazards:'eonet',satellites:'iss'}[id]})
   if(d.entries) topicEntries(d,b,id)
   for(const [key,value] of Object.entries(d.metrics||{})){
     const m=el('div','',b);m.className='metric'
