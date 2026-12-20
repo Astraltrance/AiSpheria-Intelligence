@@ -74,7 +74,7 @@ Värdena är modellberäknade och fyller bara uppehåll på mer än 75 minuter m
 
 ## Vindriktning och byar (2.0 beta 4)
 
-Open-Meteo `current=wind_direction_10m,wind_gusts_10m` (grader, varifrån vinden blåser, och km/h). Insamlingen sparar dem som "Vindriktning °" och "Byar km/h" bara när de är tal. Vindrosen räknar riktningarna från det senaste dygnets mätningar och timvärden.
+Open-Meteo `current=wind_direction_10m,wind_gusts_10m` (grader, varifrån vinden blåser, och km/h). Insamlingen sparar dem som "Vindriktning °" och "Byar km/h" bara när de är tal. Om Open-Meteo inte svarar används MET Norways `wind_from_direction` som riktning. MET:s kompakta prognos har inga byar. Vindrosen räknar riktningarna från det senaste dygnets mätningar och timvärden.
 
 ## Drivmedel och olja (2.0 beta 4)
 

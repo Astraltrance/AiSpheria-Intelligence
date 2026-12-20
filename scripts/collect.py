@@ -50,6 +50,7 @@ def collect_module(key, fn):
         if key == 'weather':
             metrics = {'Temperatur °C':values['air_temperature'],'Vind km/h':round(values['wind_speed']*3.6,1),
                        'Luftfuktighet %':values['relative_humidity'],'Tryck vid havsnivå hPa':values['air_pressure_at_sea_level']}
+            if isinstance(values.get('wind_from_direction'),(int,float)): metrics['Vindriktning °']=values['wind_from_direction']
         else:
             metrics = {'Prognos nederbörd 6 h (mm)':row['data']['next_6_hours']['details']['precipitation_amount']}
             items.append('Markfukt och marktemperatur saknas.')
