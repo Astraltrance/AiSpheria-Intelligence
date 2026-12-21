@@ -1,6 +1,6 @@
 <!doctype html><html lang="sv" data-theme="dark"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#06080B"><link rel="manifest" href="manifest.json"><title>AiSpheria Intelligence</title>
 <script>try{const t=localStorage.getItem('ais-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(localStorage.getItem('ais-motion')==='off')document.documentElement.dataset.motion='off'}catch{}</script>
-<link rel="stylesheet" href="ui.css?v=2.0b6">
+<link rel="stylesheet" href="ui.css?v=2.0b7">
 <a class="skip" href="#cards">Hoppa till innehållet</a>
 <svg class="defs" aria-hidden="true" focusable="false"><defs><pattern id="hatchO" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-45)"><line x1="1" y1="0" x2="1" y2="7"/></pattern><marker id="arr" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 1.5 L10 5 L0 8.5 Z"/></marker></defs></svg>
 <header class="titleblock reg">
@@ -9,7 +9,7 @@
     <div><p class="kicker">AiSpheria · Global Observatory</p><h1>AiSpheria <span>Intelligence</span></h1></div>
   </div>
   <dl class="tb-cells">
-    <div><dt>Version</dt><dd>V2.0 beta 6</dd></div>
+    <div><dt>Version</dt><dd>V2.0 beta 7</dd></div>
     <div><dt>Insamling</dt><dd id="tbTime">–</dd></div>
     <div><dt>Ort</dt><dd id="tbPlace">Heby</dd></div>
     <div class="tb-ctl"><dt>Visning</dt><dd><button id="themeToggle" type="button" aria-pressed="false">Ljust tema</button> <button id="motionToggle" type="button" aria-pressed="true">Rörelse</button></dd></div>
@@ -20,9 +20,9 @@
 <main>
 <div id="storageWarning" class="error" role="alert"></div>
 <p id="collectWarning" class="error" role="status"></p>
-<div class="tools"><details><summary>⚙ Inställningar · observationsplats</summary><p id="placeStatus"></p><form id="placeForm"><label for="placeQuery">Sök ort</label> <input id="placeQuery" required minlength="2" placeholder="Exempel: Stockholm"><button type="submit">Sök</button></form><div id="placeResults"></div><button id="resetPlace">Återställ till arkivort</button><p>Valet sparas på denna enhet. Lokala värden hämtas direkt från Open-Meteo. GitHubs historik fortsätter separat för Heby.</p></details><details><summary>Historik · lokal lagring och filer</summary><p id="storageStatus" role="status">Läser lokal lagring…</p><details id="dayArchive"><summary>Offentliga dagsarkiv från GitHub</summary><p>Välj ett dygn i svensk tid. Dagens fil fylls på vid varje insamling. Öppna den sparade filen via Importera JSON.</p><div id="dayFiles"></div></details><p id="runInfo"></p><a href="https://github.com/Astraltrance/AiSpheria-Intelligence/actions/workflows/collect.yml" target="_blank" rel="noopener">Kontrollera GitHub Actions</a><p id="protection" role="status"></p><button id="exportJson">Spara säkerhetskopia (JSON)</button> <button id="exportCsv">Exportera CSV</button> <button id="persistArchive">Begär extra rensningsskydd</button><p><label>Importera JSON <input type="file" id="importJson" accept=".json,application/json"></label></p><p id="importStatus" role="status"></p><p>Spara en privat JSON-kopia i Filer på telefonen. Återställ med Importera JSON. GitHubs arkiv innehåller inte dina egna orter.</p></details></div>
+<div class="tools"><details><summary>Inställningar · observationsplats</summary><p id="placeStatus"></p><form id="placeForm"><label for="placeQuery">Sök ort</label> <input id="placeQuery" required minlength="2" placeholder="Exempel: Stockholm"><button type="submit">Sök</button></form><div id="placeResults"></div><button id="resetPlace">Återställ till arkivort</button><p>Valet sparas på denna enhet. Lokala värden hämtas direkt från Open-Meteo. GitHubs historik fortsätter separat för Heby.</p></details><details><summary>Historik · lokal lagring och filer</summary><p id="storageStatus" role="status">Läser lokal lagring…</p><details id="dayArchive"><summary>Offentliga dagsarkiv från GitHub</summary><p>Välj ett dygn i svensk tid. Dagens fil fylls på vid varje insamling. Öppna den sparade filen via Importera JSON.</p><div id="dayFiles"></div></details><p id="runInfo"></p><a href="https://github.com/Astraltrance/AiSpheria-Intelligence/actions/workflows/collect.yml" target="_blank" rel="noopener">Kontrollera GitHub Actions</a><p id="protection" role="status"></p><button id="exportJson">Spara säkerhetskopia (JSON)</button> <button id="exportCsv">Exportera CSV</button> <button id="persistArchive">Begär extra rensningsskydd</button><p><label>Importera JSON <input type="file" id="importJson" accept=".json,application/json"></label></p><p id="importStatus" role="status"></p><p>Spara en privat JSON-kopia i Filer på telefonen. Återställ med Importera JSON. GitHubs arkiv innehåller inte dina egna orter.</p></details></div>
 <div class="bar"><label>Historik <select id="range"><option>7</option><option>30</option><option>90</option><option>365</option></select> dagar</label><details class="sync"><summary id="note"></summary><p id="status">Läser data…</p></details></div>
 <section id="cards" tabindex="-1" aria-live="off"></section>
 </main>
 </div>
-<footer><span class="mono">ANM.</span> Informationscentral – ersätter inte officiella varningssystem. Ingen AI används. Kartdata: Natural Earth (fri användning) via world-atlas (ISC).</footer><script src="app.js?v=2.0b6"></script></html>
+<footer><span class="mono">ANM.</span> Informationscentral – ersätter inte officiella varningssystem. Ingen AI används. Kartdata: Natural Earth (fri användning) via world-atlas (ISC).</footer><script src="app.js?v=2.0b7"></script></html>
