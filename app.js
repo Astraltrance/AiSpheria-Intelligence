@@ -621,7 +621,9 @@ const ICONS={
   theme:'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 3v18M12 7.5l4.5-3M12 12l7-5M12 16.5l8-5.5M12 21l6.5-4.5',
   motion:'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M10 8.5v7l6-3.5z',
   settings:'M4 6h16M4 12h16M4 18h16M7 4h2v4H7zM14 10h2v4h-2zM9 16h2v4H9z',
-  history:'M4 12a8 8 0 1 0 2.3-5.7M4 3.5v3.8h3.8M12 8v4.5l3 2'
+  history:'M4 12a8 8 0 1 0 2.3-5.7M4 3.5v3.8h3.8M12 8v4.5l3 2',
+  menu:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 17.5h7',
+  charts:'M3 3v18h18M7 15l4-4.5 3 3L20 7M17 7h3v3'
 }
 function icon(parent,key,first){
   if(!ICONS[key]) return null
@@ -667,15 +669,13 @@ function swedenMap(card,sources,overview){
   for(const r of smhi) level[r.region]=Math.max(level[r.region]||0,SMHI_RANK[r.code]||1)
   const P=lan.projection
   const at=(lon,lat)=>[r1((lon-P.lon0)*P.cos*P.k),r1((P.lat0-lat)*P.k)]
+  // Polisens koordinater gäller oftast länet. Händelser på samma punkt sprids i ringar om sex.
   const used={},points=[]
   for(const r of polis){
-    let xy=null
-    if(Number.isFinite(r.lat)&&Number.isFinite(r.lon)) xy=at(r.lon,r.lat)
-    else if(lan.lan[r.region]){
-      const n=used[r.region]=(used[r.region]||0)+1,[x,y]=lan.lan[r.region].label
-      xy=n===1?[x,y]:polar(x,y,7*Math.ceil((n-1)/6),(n-1)%6*TAU/6)
-    }
-    if(xy) points.push({r,xy})
+    const base=Number.isFinite(r.lat)&&Number.isFinite(r.lon)?at(r.lon,r.lat):lan.lan[r.region]?.label
+    if(!base) continue
+    const key=base.join(','),n=used[key]=(used[key]||0)+1
+    points.push({r,xy:n===1?base:polar(base[0],base[1],7*Math.ceil((n-1)/6),(n-1)%6*TAU/6)})
   }
   if(!polis.includes(SWMAP.sel)) SWMAP.sel=null
   const head=el('div','',box)
@@ -710,14 +710,18 @@ function swedenMap(card,sources,overview){
       path.onclick=()=>{region=region===lname?'':lname;SWMAP.sel=null;if(overview) navigate('security');else redraw()}
     }
   }
-  if(SWMAP.layers.polis) for(const {r,xy:[x,y]} of points){
-    const g=svgEl('g',{class:'swdot'+(r===SWMAP.sel?' sel':'')+(name&&r.region!==name?' dim':''),tabindex:0,role:'button',
-      'aria-label':'Polisen: '+r.title},svg)
-    svgEl('circle',{cx:x,cy:y,r:11,class:'hit'},g)
-    svgEl('circle',{cx:x,cy:y,r:r===SWMAP.sel?6:4.5},g)
-    const pick=()=>{SWMAP.sel=SWMAP.sel===r?null:r;redraw()}
-    g.onclick=pick
-    g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}}
+  if(SWMAP.layers.polis){
+    // Större träffytor i ett eget lager under punkterna: en synlig punkt vinner alltid över grannens träffyta.
+    const hits=svgEl('g',{class:'swhits','aria-hidden':'true'},svg)
+    for(const {r,xy:[x,y]} of points){
+      const pick=()=>{SWMAP.sel=SWMAP.sel===r?null:r;redraw()}
+      svgEl('circle',{cx:x,cy:y,r:11,class:'hit'},hits).onclick=pick
+      const g=svgEl('g',{class:'swdot'+(r===SWMAP.sel?' sel':'')+(name&&r.region!==name?' dim':''),tabindex:0,role:'button',
+        'aria-label':'Polisen: '+r.title},svg)
+      svgEl('circle',{cx:x,cy:y,r:r===SWMAP.sel?6:4.5},g)
+      g.onclick=pick
+      g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}}
+    }
   }
   const legend=el('div','',box)
   legend.className='swlegend'
@@ -743,7 +747,7 @@ function swedenMap(card,sources,overview){
     if(r.text) el('p',r.text,det)
     if(typeof r.url==='string'&&/^https:\/\//i.test(r.url)){const a=el('a','Läs hos Polisen',det);a.href=r.url;a.target='_blank';a.rel='noopener noreferrer'}
   }
-  el('small','Länsgränser: Natural Earth (public domain), förenklade. Punkter utan egna koordinater placeras vid länets mitt.',box)
+  el('small','Länsgränser: Natural Earth (public domain), förenklade. Polisens position gäller oftast länet, inte orten. Händelser på samma plats sprids runt punkten, och händelser utan position placeras vid länets mitt.',box)
 }
 /* ---- Jordglob med platslager (steg 4). Globen visas först, platt karta som alternativ. ----
    Lager: jordbävningar (USGS), naturhändelser (NASA EONET) och ISS (Where the ISS at?).
@@ -944,6 +948,7 @@ function navigate(id){
   $('cards').scrollIntoView({block:'start'})
   $('cards').focus({preventScroll:true})
 }
+function closeNav(){$('navToggle')?.setAttribute('aria-expanded','false');$('sideList')?.classList.remove('open')}
 function navigation(){
   const nav=$('nav')
   if(!nav.children.length){
@@ -953,23 +958,19 @@ function navigation(){
       button.dataset.topic=id
       button.onclick=()=>navigate(id)
     }
-    const label=el('label','Välj område ',nav)
-    const menu=el('select','',label)
-    menu.id='topicMenu'
-    el('option','Alla områden',menu).value='all'
-    for(const [name,ids] of groups){
-      const section=el('optgroup','',menu)
-      section.label=name
-      for(const id of ids) el('option',modules[id],section).value=id
-    }
-    menu.onchange=()=>{active=menu.value;render()}
-    const side=el('div','',nav);side.className='side-list'
-    const home=el('button','Översikt',side);icon(home,'all',true);home.className='home';home.dataset.topic='all';home.onclick=()=>navigate('all')
+    // Mobil: fällbar lista med samma ikoner och status som sidomenyn (en rullista kan inte visa ikoner)
+    const toggle=el('button','Alla områden',nav)
+    toggle.id='navToggle';toggle.className='navtoggle'
+    toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls','sideList')
+    icon(toggle,'menu',true)
+    toggle.onclick=()=>{const open=toggle.getAttribute('aria-expanded')!=='true';toggle.setAttribute('aria-expanded',String(open));side.classList.toggle('open',open)}
+    const side=el('div','',nav);side.className='side-list';side.id='sideList'
+    const home=el('button','Översikt',side);icon(home,'all',true);home.className='home';home.dataset.topic='all';home.onclick=()=>{closeNav();navigate('all')}
     let n=0
     for(const [name,ids] of groups){
       el('h2',name,side)
       for(const id of ids){
-        const b=el('button','',side);b.dataset.topic=id;b.onclick=()=>navigate(id)
+        const b=el('button','',side);b.dataset.topic=id;b.onclick=()=>{closeNav();navigate(id)}
         el('span',String(++n).padStart(2,'0'),b).className='code'
         icon(b,id)
         el('span',modules[id],b).className='nm'
@@ -978,7 +979,6 @@ function navigation(){
       }
     }
   }
-  $('topicMenu').value=active
   for(const button of nav.querySelectorAll('button')){
     const selected=button.dataset.topic===active
     button.classList.toggle('active',selected)
@@ -996,9 +996,10 @@ function overview(){
   // §01 temperatur
   let b=sec(root,{wide:true,kicker:'Temperatur '+where+' · urtavla 24 h',title:'Senaste dygnet',meta:stateMeta('weather')})
   const cols=el('div','',b);cols.className='cols'
+  const plain=chartsHidden()
   const left=el('div','',cols)
   const temp=series('weather','Temperatur °C',1.05)
-  dial(left,temp,metric('weather','Temperatur °C'))
+  if(plain) cols.classList.add('plain'); else dial(left,temp,metric('weather','Temperatur °C'))
   const right=el('div','',cols)
   const box=(label,value,unit)=>{const x=el('div','',right);x.className='box';x.style.marginBottom='14px';const l=el('div','',x);l.className='lbl';el('span',label,l);el('b',value+(unit?' '+unit:''),l).className='pop';return el('div','',x)}
   const read=el('div','',right);read.className='box';read.style.marginBottom='14px'
@@ -1008,10 +1009,10 @@ function overview(){
   el('span',Number.isFinite(tv)?(tv>0?'+':'')+num(tv,1):'—',rr).className='big pop';el('span','°C',rr).className='unit'
   el('small',w?.time?'Hämtad '+fmt(w.time):'Ingen mätning',rb)
   const hum=metric('weather','Luftfuktighet %')
-  ruler(box('Luftfuktighet',num(hum,0),'%'),{min:0,max:100,value:hum,aria:'Luftfuktighet '+num(hum,0)+' procent på en skala 0 till 100'})
+  const hb=box('Luftfuktighet',num(hum,0),'%');if(!plain) ruler(hb,{min:0,max:100,value:hum,aria:'Luftfuktighet '+num(hum,0)+' procent på en skala 0 till 100'})
   const pr=metric('weather','Lufttryck hPa')
-  ruler(box('Lufttryck',num(pr,1),'hPa'),{min:960,max:1060,value:pr,ref:1013.25,refLabel:'normal 1013,25',aria:'Lufttryck '+num(pr,1)+' hektopascal, normalt 1013,25'})
-  note(b,'Midnatt överst, medsols. Längre ut = varmare. Orange fält = timmar utan mätning, ingen interpolering. Visaren visar nu.'+(temp.some(p=>p.fill)?' Timmar utan insamlad mätning fylls med Open-Meteos modellberäknade timvärden.':''))
+  const pb=box('Lufttryck',num(pr,1),'hPa');if(!plain) ruler(pb,{min:960,max:1060,value:pr,ref:1013.25,refLabel:'normal 1013,25',aria:'Lufttryck '+num(pr,1)+' hektopascal, normalt 1013,25'})
+  if(!plain) note(b,'Midnatt överst, medsols. Längre ut = varmare. Orange fält = timmar utan mätning, ingen interpolering. Visaren visar nu.'+(temp.some(p=>p.fill)?' Timmar utan insamlad mätning fylls med Open-Meteos modellberäknade timvärden.':''))
   // §02 datablad
   b=sec(root,{wide:true,kicker:'Kompakta trender · datablad',title:'Nyckeltal',meta:['Klicka för detaljvy']})
   const sheet=el('div','',b);sheet.className='sheet'
@@ -1034,20 +1035,23 @@ function overview(){
     const st=moduleState(id);if(st!=='aktuella') el('small',st,lab).className='error'
     const v=metric(id,key),[,u]=splitKey(key),val=el('span',num(v,dec),row);val.className='val pop'
     if(u) el('small',u,val)
-    spark(row,series(id,key,days),dec)
+    if(!plain) spark(row,series(id,key,days),dec)
   }
   // §03 rymdväder, hel bredd: skalan är vågrät
   b=sec(root,{wide:true,kicker:'Kp-index · NOAA',title:'Rymdväder',meta:stateMeta('solar')})
   const kp=metric('solar','Kp-index')
-  bandScale(b,{bands:[0,1,2,3,4,5,6,7,8].map(i=>[i,i+1]),value:kp,limit:5,limitLabel:'storm Kp 5',aria:Number.isFinite(kp)?'Kp-index '+num(kp,2)+' på skalan 0 till 9, stormgräns vid 5':'Kp-index saknas'})
+  if(plain) el('p','Kp-index '+num(kp,2)+' av 9',b).className='plainval'
+  else bandScale(b,{bands:[0,1,2,3,4,5,6,7,8].map(i=>[i,i+1]),value:kp,limit:5,limitLabel:'storm Kp 5',aria:Number.isFinite(kp)?'Kp-index '+num(kp,2)+' på skalan 0 till 9, stormgräns vid 5':'Kp-index saknas'})
   el('p',Number.isFinite(kp)?(kp>=5?'Geomagnetisk storm enligt Kp-skalan.':'Under stormgränsen · marginal '+num(5-kp,2)+' enheter.'):'Kp-index saknas.',b).className=kp>=5?'error':'status'
   const wind=metric('solarwind','Solvind km/s')
   el('p','Solvind '+num(wind,1)+' km/s · '+((current.solar?.items||[])[0]||''),b).className='hint'
   // §04 vind, i par med nyhetsurvalet så att kolumnerna fylls
   const wo=windOpts('weather')
   b=sec(root,{kicker:'Vind · cell och vindros',title:'Vind '+where,meta:['Enhet km/h',Number.isFinite(wo.dir)?'Från '+compass(wo.dir)+' · '+num(wo.dir,0)+'°':{text:'Riktning saknas',error:true}]})
-  windCell(b,metric('weather','Vind km/h'),wo)
-  note(b,'Cellens radie är medelvinden och läses mot linjalen. Orange visare: varifrån vinden kommer. Streckad ring: byar. Staplarna runt om visar hur ofta vinden kommit från varje håll senaste dygnet. Saknas riktningen ritas ingen visare.')
+  const wv=metric('weather','Vind km/h')
+  if(plain) el('p',Number.isFinite(wv)?'Vind '+num(wv,1)+' km/h'+(Number.isFinite(wo.gust)?' · byar '+num(wo.gust,1)+' km/h':''):'Vindstyrka saknas.',b).className='plainval'
+  else windCell(b,wv,wo)
+  if(!plain) note(b,'Cellens radie är medelvinden och läses mot linjalen. Orange visare: varifrån vinden kommer. Streckad ring: byar. Staplarna runt om visar hur ofta vinden kommit från varje håll senaste dygnet. Saknas riktningen ritas ingen visare.')
   // §05 nyheter
   b=sec(root,{kicker:'Urval ur flöden',title:'Nyhetsurval'})
   for(const id of ['geopolitics','science','health','transport']){
@@ -1162,6 +1166,18 @@ setTheme(document.documentElement.dataset.theme==='light'?'light':'dark')
 setMotion(document.documentElement.dataset.motion!=='off')
 icon($('themeToggle'),'theme',true);icon($('motionToggle'),'motion',true)
 for(const [sel,key] of [['.tools details:first-child>summary','settings'],['.tools>details:nth-child(2)>summary','history']]){const n=document.querySelector(sel);if(n)icon(n,key,true)}
+// Diagram av/på i mobilläget (under 1000 px): översikten visar då bara värden och text
+const narrow=matchMedia('(max-width: 999px)')
+const chartsHidden=()=>narrow.matches&&document.documentElement.dataset.charts==='off'
+function setCharts(on){
+  if(on) delete document.documentElement.dataset.charts; else document.documentElement.dataset.charts='off'
+  try{localStorage.setItem('ais-charts',on?'on':'off')}catch{}
+  $('chartToggle').setAttribute('aria-pressed',String(on))
+}
+setCharts(document.documentElement.dataset.charts!=='off')
+icon($('chartToggle'),'charts',true)
+$('chartToggle').onclick=()=>{setCharts(document.documentElement.dataset.charts==='off');if(active==='all')redraw()}
+narrow.addEventListener('change',()=>{if(document.documentElement.dataset.charts==='off'&&active==='all')redraw()})
 $('themeToggle').onclick=()=>setTheme(document.documentElement.dataset.theme==='light'?'dark':'light')
 $('motionToggle').onclick=()=>setMotion(document.documentElement.dataset.motion==='off')
 
