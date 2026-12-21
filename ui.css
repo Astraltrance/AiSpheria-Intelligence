@@ -77,7 +77,8 @@ h1 span{font-weight:400;color:var(--ink2)}
 main{min-width:0}
 .side{margin-bottom:18px}
 #nav{display:grid;grid-template-columns:1fr 1.6fr;gap:8px;align-items:end}
-#nav>button{width:100%}
+#nav>button{width:100%;display:flex;align-items:center;justify-content:center;gap:8px}
+#nav>button .ico{margin:0}
 #nav>label{grid-column:1/-1;display:grid;gap:4px;font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 #topicMenu{width:100%;text-transform:none;letter-spacing:0}
 .side-list{display:none}
@@ -95,11 +96,18 @@ main{min-width:0}
 .side-list button[aria-current=page] .code{color:var(--bg)}
 .side-list .home{font-family:var(--mono);font-size:13px;letter-spacing:.06em;text-transform:uppercase}
 
-/* Statusmarkör: fylld = aktuella, skrafferad = delvis/äldre, orange = fel/saknas */
-.st{display:inline-block;width:10px;height:10px;flex:none;border:1px solid currentColor}
-.st-aktuella{background:currentColor}
-.st-delvis,.st-äldre{background:repeating-linear-gradient(45deg,currentColor 0 1.5px,transparent 1.5px 4px)}
-.st-fel,.st-saknas{color:var(--signal-t);border-style:dashed}
+/* Statusmarkör (steg 5): aktuella data visar ingen markör, skrafferad orange = delvis/äldre,
+   fylld orange = fel/saknas. Ikonen behåller textfärgen; skärmläsare får status via .sr. */
+.st{display:inline-block;width:8px;height:8px;flex:none;margin-left:auto;color:var(--signal-t)}
+.st-aktuella{visibility:hidden}
+.st-delvis,.st-äldre{border:1px solid currentColor;background:repeating-linear-gradient(45deg,currentColor 0 1.5px,transparent 1.5px 3.5px)}
+.st-fel,.st-saknas{background:currentColor}
+.side-list button[aria-current=page] .st{color:var(--bg)}
+
+/* Ikoner i ritningsstil */
+.ico{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:square;stroke-linejoin:miter;vertical-align:-4px}
+button .ico,summary .ico{margin-right:8px}
+.side-list button .ico,.directory button .ico{margin-right:0}
 
 /* Verktyg och statusrad */
 .tools{display:grid;gap:10px;margin-bottom:12px}
@@ -278,8 +286,8 @@ form{margin-bottom:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 
 /* Katalog */
 .directory{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
-.directory button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:center;text-align:left;border:0;border-bottom:1px solid var(--line2);border-right:1px solid var(--line2);font-family:var(--sans);font-size:14px;letter-spacing:0;padding:10px 12px;min-height:56px}
-.directory button small{grid-column:2;font-family:var(--mono);font-size:11.5px}
+.directory button{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:center;text-align:left;border:0;border-bottom:1px solid var(--line2);border-right:1px solid var(--line2);font-family:var(--sans);font-size:14px;letter-spacing:0;padding:10px 12px;min-height:56px}
+.directory button small{grid-column:2/4;font-family:var(--mono);font-size:11.5px}
 
 /* Korta animeringar vid ny mätning (under 1 s), aldrig i gång hela tiden */
 @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -320,3 +328,35 @@ footer{margin:32px clamp(12px,3vw,32px) 24px;padding:14px 18px;border:1px solid 
   .sec-t h2{font-size:20px}
   :root{--gap:20px}
 }
+
+/* Sverigekarta (steg 4b): län skrafferade efter SMHI:s högsta nivå, Polisens händelser som punkter */
+.swmap{border:1px solid var(--line2);background:var(--panel);padding:12px;margin:0 0 16px;display:grid;gap:10px;min-width:0}
+.swbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.swbar .kicker{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.swbar>div{display:flex;flex-wrap:wrap;gap:8px}
+.swbar button{font:600 12px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.swlayer[aria-pressed=true]{background:none;color:var(--ink);border-color:var(--ink)}
+.swlayer[aria-pressed=false]{background:none;color:var(--dim);border-color:var(--line);text-decoration:line-through}
+.swsvg{width:100%;max-width:360px;height:auto;display:block;margin:0 auto;touch-action:manipulation}
+.swl{fill:var(--panel);stroke:var(--line);stroke-width:.8;stroke-linejoin:round}
+.swmap .swsvg .swl{fill:var(--fill)}
+.swmap .swl.lvm{fill:url(#swpm)}.swmap .swl.lvy{fill:url(#swpy)}.swmap .swl.lvo{fill:url(#swpo)}.swmap .swl.lvr{fill:var(--signal)}
+.swl.click{cursor:pointer}.swl.click:hover{stroke:var(--ink)}
+.swl.sel{stroke:var(--ink);stroke-width:2}
+.swl.dim{opacity:.45}
+.swhatch{stroke:var(--signal)}.swhatch.swpm{stroke-opacity:.55}.swhatch.swpy{stroke-opacity:.8}
+.swdot{cursor:pointer}
+.swdot circle{fill:var(--panel);stroke:var(--ink);stroke-width:1.6}
+.swdot circle.hit{fill:transparent;stroke:none}
+.swdot.sel circle:not(.hit){fill:var(--signal);stroke:var(--signal)}
+.swdot.dim{opacity:.35}
+.swdot:focus-visible{outline:none}.swdot:focus-visible circle:not(.hit){stroke:var(--signal-t);stroke-width:2.6}
+.swkey{fill:var(--panel);stroke:var(--ink);stroke-width:1.6}
+.swlegend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;font:12px/1.3 var(--mono);color:var(--ink2)}
+.swlegend span{display:flex;gap:8px;align-items:center}
+.swlegend svg{flex:none}
+.swlegend .swl{fill:var(--panel)}.swlegend .swl.lvm{fill:url(#swpm)}.swlegend .swl.lvy{fill:url(#swpy)}.swlegend .swl.lvo{fill:url(#swpo)}.swlegend .swl.lvr{fill:var(--signal)}
+.swdet{border-top:1px solid var(--line2);padding-top:10px;display:grid;gap:4px}
+.swdet .kicker{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.swdet p{margin:0}
+.swlayer[aria-pressed=true]:hover{background:none;color:var(--signal-t);border-color:var(--signal-t)}

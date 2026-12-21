@@ -41,13 +41,26 @@ def warnings(rows):
                                 if d.get('text', {}).get('sv')])
 
 
+def gps(location):
+    """Polisens 'lat,lon' som tal, bara inom Sverige. Annars None."""
+    try:
+        lat, lon = (float(v) for v in str(location.get('gps') or '').split(','))
+    except (ValueError, AttributeError):
+        return None
+    return (round(lat, 4), round(lon, 4)) if 55 <= lat <= 69.2 and 10.5 <= lon <= 24.3 else None
+
+
 def police(rows):
     def stamp(row):
         return dt.datetime.strptime(row['datetime'], '%Y-%m-%d %H:%M:%S %z')
     for row in sorted(rows, key=stamp, reverse=True)[:20]:
-        yield dict(title=row['name'], text=row['summary'], region=row['location']['name'],
-                   time=stamp(row).isoformat(),
-                   url=link(POLIS, row['url']))
+        entry = dict(title=row['name'], text=row['summary'], region=row['location']['name'],
+                     time=stamp(row).isoformat(),
+                     url=link(POLIS, row['url']))
+        point = gps(row['location'])
+        if point:
+            entry['lat'], entry['lon'] = point
+        yield entry
 
 
 def feeds(fetch, now):

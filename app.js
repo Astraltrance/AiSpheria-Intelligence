@@ -110,7 +110,8 @@ function sverige(d, card) {
     el('p','Detaljerade flöden saknas i den här arkivposten.',card)
     link(card,'Krisinformation.se','https://www.krisinformation.se/')
   }
-  if(!overview){card=el('div','',parent);regionMenu(sources,card)}
+  if(!overview){card=el('div','',parent);swedenMap(card,sources,false);regionMenu(sources,card)}
+  else if(sources.length) swedenMap(card,sources,true)
   for(const f of sources) {
     const box=el('details','',card)
     const rows=(f.entries||[]).filter(r=>overview||!region||!['Polisen','SMHI'].includes(f.name)||!r.region||r.region===region)
@@ -594,6 +595,156 @@ async function loadLand(){
   redraw()
 }
 window.addEventListener('online',()=>{if(landState==='fel') landState='väntar'})
+/* ---- Ikoner i ritningsstil (steg 5): 24-rutnät, linje 1,5, raka ändar och hörn, ingen fyllning.
+   Färgen följer texten. Signalfärgen används bara för status. ---- */
+const ICONS={
+  all:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  security:'M12 2.5L20 5.5V11c0 5-3.4 8.6-8 10.5C7.4 19.6 4 16 4 11V5.5ZM8.5 10h7M8.5 13.5h7',
+  geopolitics:'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M3 12h18M12 3c-3 3.2-3 14.8 0 18M12 3c3 3.2 3 14.8 0 18',
+  cyber:'M5 11h14v10H5zM8 11V7.5a4 4 0 0 1 8 0V11M12 15v2.5',
+  transport:'M7.5 21L10.5 3M16.5 21L13.5 3M12 6.5v2M12 11.5v2.5M12 17.5v3',
+  health:'M7.5 12a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0M12 3v4.5M12 16.5V21M3 12h4.5M16.5 12H21M5.6 5.6l3.2 3.2M15.2 15.2l3.2 3.2M5.6 18.4l3.2-3.2M15.2 8.8l3.2-3.2',
+  economy:'M3 21h18M6 21v-5M11 21v-8M16 21v-6M3 10l6-4 5 3 7-5.5M17 3.5h4v4',
+  fuel:'M4 21V4h9v17M2.5 21h12M6.5 7h4v4h-4zM13 9h3l2 2v7a1.5 1.5 0 0 0 3 0V8l-3-3',
+  energy:'M13 2L5 13.5h6l-1 8.5 8-12h-6z',
+  weather:'M8 2.5v2M2.5 8h2M4.2 4.2l1.4 1.4M11.8 4.2l-1.4 1.4M5.2 9.8a3 3 0 0 1 5.6-2.6M7 20h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.6A3.2 3.2 0 0 0 7 20z',
+  climate:'M10 14.5V4a2 2 0 0 1 4 0v10.5a4 4 0 1 1-4 0zM12 9v7.5M16.5 5h3M16.5 8.5h3M16.5 12h3',
+  environment:'M3 8h10.5a2.5 2.5 0 1 0-2.5-2.5M3 12h15.5a2.5 2.5 0 1 1-2.5 2.5M3 16h7.5a2.5 2.5 0 1 1-2.5 2.5',
+  hydrology:'M12 3c-3.5 4.5-6 7.6-6 11a6 6 0 0 0 12 0c0-3.4-2.5-6.5-6-11zM8.5 15.5c1.2 1 2.3 1 3.5 0s2.3-1 3.5 0',
+  disasters:'M2 12h4l2-6 3 13 3-10 2 5 2-2h4',
+  globalhazards:'M2.5 21l6.5-10h6l6.5 10zM9 11l1.5 2 1.5-2 1.5 2 1.5-2M11 7.5c0-2 2-2 2-4.5M14.5 7c0-1.5 1.5-1.5 1.5-3.5',
+  astronomy:'M14 4.5a8 8 0 1 0 5.5 12.6A7 7 0 0 1 14 4.5zM18.5 2.5v4.5M16.25 4.75h4.5',
+  solar:'M9.5 12a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M2.5 12c0-3 4.3-5.5 9.5-5.5s9.5 2.5 9.5 5.5M2.5 12c0 3 4.3 5.5 9.5 5.5s9.5-2.5 9.5-5.5M5.5 12c0-1.6 2.9-3 6.5-3M18.5 12c0 1.6-2.9 3-6.5 3',
+  solarwind:'M3 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0M11.5 7h8M11.5 12h10M11.5 17h8M17.5 5l2 2-2 2M17.5 15l2 2-2 2',
+  satellites:'M9 12l3-3 3 3-3 3zM3 6l3-3 4.5 4.5-3 3zM13.5 16.5l3-3L21 18l-3 3zM15.5 6.5a2.5 2.5 0 0 1 2 2M16 3a6 6 0 0 1 5 5',
+  science:'M9 3h6M10 3v6l-5.5 10a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3M7.2 15h9.6',
+  theme:'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 3v18M12 7.5l4.5-3M12 12l7-5M12 16.5l8-5.5M12 21l6.5-4.5',
+  motion:'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M10 8.5v7l6-3.5z',
+  settings:'M4 6h16M4 12h16M4 18h16M7 4h2v4H7zM14 10h2v4h-2zM9 16h2v4H9z',
+  history:'M4 12a8 8 0 1 0 2.3-5.7M4 3.5v3.8h3.8M12 8v4.5l3 2'
+}
+function icon(parent,key,first){
+  if(!ICONS[key]) return null
+  const s=svgEl('svg',{viewBox:'0 0 24 24',class:'ico','aria-hidden':'true',focusable:'false'})
+  svgEl('path',{d:ICONS[key]},s)
+  first?parent.prepend(s):parent.append(s)
+  return s
+}
+/* ---- Sverigekarta för SMHI och Polisen (steg 4b) ----
+   Länen (Natural Earth, förenklade) skrafferas efter SMHI:s högsta nivå i länet.
+   Polisens händelser ritas med Polisens egna koordinater, annars vid länets mittpunkt.
+   Klick på ett län filtrerar listorna nedan via samma områdesval som menyn. */
+const SWMAP={layers:{smhi:true,polis:true},sel:null}
+let lan=null,lanState='väntar'
+async function loadLan(){
+  if(lanState!=='väntar') return
+  lanState='hämtas'
+  try{
+    const r=await fetch('geo/sverige-lan.json');if(!r.ok) throw Error()
+    const j=await r.json(),p=j?.projection
+    if(!object(j?.lan)||!Object.keys(j.lan).length||![p?.lon0,p?.lat0,p?.k,p?.cos].every(Number.isFinite)) throw Error()
+    for(const v of Object.values(j.lan))
+      if(typeof v?.d!=='string'||!/^[MLZ0-9 .\-]+$/.test(v.d)||!Array.isArray(v.label)||!v.label.every(Number.isFinite)) throw Error()
+    lan=j;lanState='klar'
+  }catch{lanState='fel'}
+  redraw()
+}
+window.addEventListener('online',()=>{if(lanState==='fel') lanState='väntar'})
+const SMHI_RANK={MESSAGE:1,YELLOW:2,ORANGE:3,RED:4}
+const SMHI_CLASS=['','m','y','o','r']
+function swedenMap(card,sources,overview){
+  const box=el('section','',card)
+  box.className='swmap'
+  if(!lan){
+    if(lanState==='väntar') loadLan()
+    el('p',lanState==='fel'?'Sverigekartan kunde inte laddas. Listorna nedan gäller.':'Sverigekartan laddas …',box).className=lanState==='fel'?'error':''
+    return
+  }
+  const feed=name=>sources.find(f=>f.name===name)
+  const smhi=(feed('SMHI')?.entries||[]).filter(r=>typeof r.region==='string')
+  const polis=(feed('Polisen')?.entries||[]).filter(r=>typeof r.title==='string')
+  const level={}
+  for(const r of smhi) level[r.region]=Math.max(level[r.region]||0,SMHI_RANK[r.code]||1)
+  const P=lan.projection
+  const at=(lon,lat)=>[r1((lon-P.lon0)*P.cos*P.k),r1((P.lat0-lat)*P.k)]
+  const used={},points=[]
+  for(const r of polis){
+    let xy=null
+    if(Number.isFinite(r.lat)&&Number.isFinite(r.lon)) xy=at(r.lon,r.lat)
+    else if(lan.lan[r.region]){
+      const n=used[r.region]=(used[r.region]||0)+1,[x,y]=lan.lan[r.region].label
+      xy=n===1?[x,y]:polar(x,y,7*Math.ceil((n-1)/6),(n-1)%6*TAU/6)
+    }
+    if(xy) points.push({r,xy})
+  }
+  if(!polis.includes(SWMAP.sel)) SWMAP.sel=null
+  const head=el('div','',box)
+  head.className='swbar'
+  const name=!overview&&region&&lan.lan[region]?region:''
+  el('span',name||'Hela Sverige · '+Object.keys(lan.lan).length+' län',head).className='kicker'
+  const tools=el('div','',head)
+  if(name){const all=el('button','Visa hela Sverige',tools);all.onclick=()=>{region='';redraw()}}
+  for(const [key,label,n] of [['smhi','SMHI',smhi.length],['polis','Polisen',polis.length]]){
+    const b=el('button',label+' '+n,tools)
+    b.className='swlayer'
+    b.setAttribute('aria-pressed',SWMAP.layers[key])
+    b.onclick=()=>{SWMAP.layers[key]=!SWMAP.layers[key];redraw()}
+  }
+  const svg=svgEl('svg',{viewBox:'-10 -10 320 680',class:'swsvg',role:'img',
+    'aria-label':'Sverigekarta: '+Object.keys(level).length+' län med SMHI-varning eller meddelande, '+points.length+' polishändelser'},box)
+  const defs=svgEl('defs',{},svg)
+  for(const [id,size,w] of [['swpm',8,.8],['swpy',5,1.2],['swpo',3.5,1.8]]){
+    const p=svgEl('pattern',{id,width:size,height:size,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'},defs)
+    svgEl('line',{x1:0,y1:0,x2:0,y2:size,'stroke-width':w,class:'swhatch '+id},p)
+  }
+  const active=new Set([...smhi,...polis].map(r=>r.region))
+  for(const [lname,v] of Object.entries(lan.lan)){
+    const cls=['swl']
+    if(SWMAP.layers.smhi&&level[lname]) cls.push('lv'+SMHI_CLASS[level[lname]])
+    if(name===lname) cls.push('sel')
+    if(name&&name!==lname) cls.push('dim')
+    const path=svgEl('path',{d:v.d,class:cls.join(' ')},svg)
+    svgEl('title',{},path).textContent=lname+(level[lname]?' · SMHI: '+smhi.filter(r=>r.region===lname).map(r=>r.level).filter((x,i,a)=>a.indexOf(x)===i).join(', '):'')
+    if(active.has(lname)){
+      path.classList.add('click')
+      path.onclick=()=>{region=region===lname?'':lname;SWMAP.sel=null;if(overview) navigate('security');else redraw()}
+    }
+  }
+  if(SWMAP.layers.polis) for(const {r,xy:[x,y]} of points){
+    const g=svgEl('g',{class:'swdot'+(r===SWMAP.sel?' sel':'')+(name&&r.region!==name?' dim':''),tabindex:0,role:'button',
+      'aria-label':'Polisen: '+r.title},svg)
+    svgEl('circle',{cx:x,cy:y,r:11,class:'hit'},g)
+    svgEl('circle',{cx:x,cy:y,r:r===SWMAP.sel?6:4.5},g)
+    const pick=()=>{SWMAP.sel=SWMAP.sel===r?null:r;redraw()}
+    g.onclick=pick
+    g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}}
+  }
+  const legend=el('div','',box)
+  legend.className='swlegend'
+  for(const [c,label] of [['','Ingen varning'],['lvm','Meddelande'],['lvy','Gul varning'],['lvo','Orange varning'],['lvr','Röd varning']]){
+    const item=el('span','',legend)
+    const s=svgEl('svg',{width:22,height:14,viewBox:'0 0 22 14','aria-hidden':'true'},item)
+    svgEl('rect',{x:1,y:1,width:20,height:12,class:'swl '+c},s)
+    item.append(label)
+  }
+  const dot=el('span','',legend)
+  const s=svgEl('svg',{width:22,height:14,viewBox:'0 0 22 14','aria-hidden':'true'},dot)
+  svgEl('circle',{cx:11,cy:7,r:4.5,class:'swkey'},s)
+  dot.append('Polisen, händelse')
+  for(const n of ['SMHI','Polisen']) if(feed(n)?.error) el('p',n+' kunde inte läsas. Kartan visar inte '+(n==='SMHI'?'varningar':'händelser')+' från källan.',box).className='error'
+  const missing=polis.length-points.length
+  if(missing>0) el('small',missing+' polishändelser saknar plats och visas bara i listan.',box)
+  if(SWMAP.sel){
+    const r=SWMAP.sel,det=el('div','',box)
+    det.className='swdet'
+    el('span','Vald · Polisen · händelse',det).className='kicker'
+    el('b',r.title,det)
+    el('small',[fmt(r.time),r.region].filter(Boolean).join(' · '),det)
+    if(r.text) el('p',r.text,det)
+    if(typeof r.url==='string'&&/^https:\/\//i.test(r.url)){const a=el('a','Läs hos Polisen',det);a.href=r.url;a.target='_blank';a.rel='noopener noreferrer'}
+  }
+  el('small','Länsgränser: Natural Earth (public domain), förenklade. Punkter utan egna koordinater placeras vid länets mitt.',box)
+}
 /* ---- Jordglob med platslager (steg 4). Globen visas först, platt karta som alternativ. ----
    Lager: jordbävningar (USGS), naturhändelser (NASA EONET) och ISS (Where the ISS at?).
    Ortografisk projektion i SVG, kustlinjer som linjer i ritningsstil. Ingen yttre kod. */
@@ -798,6 +949,7 @@ function navigation(){
   if(!nav.children.length){
     for(const id of ['all','security']){
       const button=el('button',id==='all'?'Översikt':'Sveriges lägesbild',nav)
+      icon(button,id,true)
       button.dataset.topic=id
       button.onclick=()=>navigate(id)
     }
@@ -812,15 +964,16 @@ function navigation(){
     }
     menu.onchange=()=>{active=menu.value;render()}
     const side=el('div','',nav);side.className='side-list'
-    const home=el('button','Översikt',side);home.className='home';home.dataset.topic='all';home.onclick=()=>navigate('all')
+    const home=el('button','Översikt',side);icon(home,'all',true);home.className='home';home.dataset.topic='all';home.onclick=()=>navigate('all')
     let n=0
     for(const [name,ids] of groups){
       el('h2',name,side)
       for(const id of ids){
         const b=el('button','',side);b.dataset.topic=id;b.onclick=()=>navigate(id)
         el('span',String(++n).padStart(2,'0'),b).className='code'
+        icon(b,id)
+        el('span',modules[id],b).className='nm'
         el('span','',b).className='st'
-        el('span',modules[id],b)
         el('span','',b).className='sr'
       }
     }
@@ -915,8 +1068,9 @@ function overview(){
   const list=el('div','',b);list.className='directory'
   for(const id of enabled){
     const button=el('button','',list)
+    icon(button,id)
+    el('span',modules[id],button).className='nm'
     el('span','',button).className='st st-'+moduleState(id)
-    el('span',modules[id],button)
     el('span',', data '+moduleState(id),button).className='sr'
     el('small',moduleState(id)+' · '+fmt(dataFor(id)?.time),button)
     button.onclick=()=>navigate(id)
@@ -1006,6 +1160,8 @@ function setMotion(on){
 }
 setTheme(document.documentElement.dataset.theme==='light'?'light':'dark')
 setMotion(document.documentElement.dataset.motion!=='off')
+icon($('themeToggle'),'theme',true);icon($('motionToggle'),'motion',true)
+for(const [sel,key] of [['.tools details:first-child>summary','settings'],['.tools>details:nth-child(2)>summary','history']]){const n=document.querySelector(sel);if(n)icon(n,key,true)}
 $('themeToggle').onclick=()=>setTheme(document.documentElement.dataset.theme==='light'?'dark':'light')
 $('motionToggle').onclick=()=>setMotion(document.documentElement.dataset.motion==='off')
 
