@@ -667,15 +667,13 @@ function swedenMap(card,sources,overview){
   for(const r of smhi) level[r.region]=Math.max(level[r.region]||0,SMHI_RANK[r.code]||1)
   const P=lan.projection
   const at=(lon,lat)=>[r1((lon-P.lon0)*P.cos*P.k),r1((P.lat0-lat)*P.k)]
+  // Polisens koordinater gäller oftast länet. Händelser på samma punkt sprids i ringar om sex.
   const used={},points=[]
   for(const r of polis){
-    let xy=null
-    if(Number.isFinite(r.lat)&&Number.isFinite(r.lon)) xy=at(r.lon,r.lat)
-    else if(lan.lan[r.region]){
-      const n=used[r.region]=(used[r.region]||0)+1,[x,y]=lan.lan[r.region].label
-      xy=n===1?[x,y]:polar(x,y,7*Math.ceil((n-1)/6),(n-1)%6*TAU/6)
-    }
-    if(xy) points.push({r,xy})
+    const base=Number.isFinite(r.lat)&&Number.isFinite(r.lon)?at(r.lon,r.lat):lan.lan[r.region]?.label
+    if(!base) continue
+    const key=base.join(','),n=used[key]=(used[key]||0)+1
+    points.push({r,xy:n===1?base:polar(base[0],base[1],7*Math.ceil((n-1)/6),(n-1)%6*TAU/6)})
   }
   if(!polis.includes(SWMAP.sel)) SWMAP.sel=null
   const head=el('div','',box)
@@ -710,14 +708,18 @@ function swedenMap(card,sources,overview){
       path.onclick=()=>{region=region===lname?'':lname;SWMAP.sel=null;if(overview) navigate('security');else redraw()}
     }
   }
-  if(SWMAP.layers.polis) for(const {r,xy:[x,y]} of points){
-    const g=svgEl('g',{class:'swdot'+(r===SWMAP.sel?' sel':'')+(name&&r.region!==name?' dim':''),tabindex:0,role:'button',
-      'aria-label':'Polisen: '+r.title},svg)
-    svgEl('circle',{cx:x,cy:y,r:11,class:'hit'},g)
-    svgEl('circle',{cx:x,cy:y,r:r===SWMAP.sel?6:4.5},g)
-    const pick=()=>{SWMAP.sel=SWMAP.sel===r?null:r;redraw()}
-    g.onclick=pick
-    g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}}
+  if(SWMAP.layers.polis){
+    // Större träffytor i ett eget lager under punkterna: en synlig punkt vinner alltid över grannens träffyta.
+    const hits=svgEl('g',{class:'swhits','aria-hidden':'true'},svg)
+    for(const {r,xy:[x,y]} of points){
+      const pick=()=>{SWMAP.sel=SWMAP.sel===r?null:r;redraw()}
+      svgEl('circle',{cx:x,cy:y,r:11,class:'hit'},hits).onclick=pick
+      const g=svgEl('g',{class:'swdot'+(r===SWMAP.sel?' sel':'')+(name&&r.region!==name?' dim':''),tabindex:0,role:'button',
+        'aria-label':'Polisen: '+r.title},svg)
+      svgEl('circle',{cx:x,cy:y,r:r===SWMAP.sel?6:4.5},g)
+      g.onclick=pick
+      g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}}
+    }
   }
   const legend=el('div','',box)
   legend.className='swlegend'
@@ -743,7 +745,7 @@ function swedenMap(card,sources,overview){
     if(r.text) el('p',r.text,det)
     if(typeof r.url==='string'&&/^https:\/\//i.test(r.url)){const a=el('a','Läs hos Polisen',det);a.href=r.url;a.target='_blank';a.rel='noopener noreferrer'}
   }
-  el('small','Länsgränser: Natural Earth (public domain), förenklade. Punkter utan egna koordinater placeras vid länets mitt.',box)
+  el('small','Länsgränser: Natural Earth (public domain), förenklade. Polisens position gäller oftast länet, inte orten. Händelser på samma plats sprids runt punkten, och händelser utan position placeras vid länets mitt.',box)
 }
 /* ---- Jordglob med platslager (steg 4). Globen visas först, platt karta som alternativ. ----
    Lager: jordbävningar (USGS), naturhändelser (NASA EONET) och ISS (Where the ISS at?).
