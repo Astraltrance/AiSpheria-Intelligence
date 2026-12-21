@@ -40,6 +40,17 @@ Varje steg görs i grenen, testas enligt AGENTS.md, visas för användaren och s
 4. **Jordglob och platsdata.** S4-skissen hade en ortografisk trådglob för jordbävningar, men implementationen blev en platt karta. Det var en avvikelse som inte stämdes av. Bygg en roterbar glob (dra, piltangenter, centrering på största händelsen, inga animationer vid minskad rörelse). Beslutat 2026-12-20: globen visas först och den platta kartan är ett alternativ man kan växla till. Lägg till lager: jordbävningar, NASA EONET-händelser (insamlingen behöver spara koordinater), ISS-position och senare Sverigekarta för SMHI och Polisen. Klart när: lagren går att slå av och på och fungerar med tangentbord, på mobil och offline.
 5. **Egna ikoner.** Ritningsstil (linjer, raka hörn, signalfärg bara för status): en ikon för vart och ett av de 18 områdena samt för tema, rörelse, inställningar och historik. Inbäddad SVG utan externa bibliotek. Skisser visas för godkännande först.
 
+## 2.0 beta 7 – Steg 4b: Sverigekarta och steg 5: ikoner
+
+Skisserna godkändes 2026-12-21 ("Godkänd, bygg in båda").
+- **Sverigekarta** i Sveriges lägesbild (före områdesmenyn) och i översiktens lägesbild. Länen kommer från Natural Earth 1:10m admin 1 (public domain), förenklade till 30 kB (geo/sverige-lan.json, byggd med scripts/build_lan.py) och sparade i offlinecachen.
+- Länen skrafferas efter SMHI:s högsta nivå i länet. Meddelande, gul och orange varning får allt tätare skraffering, och röd varning fyller länet helt. Polisens händelser visas som punkter. Insamlingen sparar Polisens egna koordinater (`location.gps`) som `lat` och `lon` när de ligger inom Sverige. Saknas de placeras punkten vid länets mitt, och det står i kartans källrad.
+- SMHI och Polisen kan slås av och på. Klick på ett län filtrerar listorna via samma områdesval som menyn, och "Visa hela Sverige" återställer. I översikten öppnar ett klick lägesbilden med länet valt. Punkterna kan väljas med pekare och tangentbord (Enter eller mellanslag) och visar händelsen med länk till Polisen.
+- Fel syns: om kartfilen saknas eller är ogiltig står "Sverigekartan kunde inte laddas. Listorna nedan gäller." Om SMHI eller Polisen inte kunde läsas står det i kartan. Händelser utan plats räknas upp.
+- **Ikoner** (steg 5): 24 linjeikoner på 24-rutnät, linje 1,5, raka ändar och hörn, ingen fyllning, färg från texten. De används i sidomenyn, mobilmenyns genvägar, katalogen över alla områden, knapparna Tema och Rörelse och rubrikerna Inställningar och Historik.
+- Statusmarkören ändrades enligt skissen: aktuella data visar ingen markör, delvis eller äldre data visar en skrafferad orange fyrkant och fel eller saknade data en fylld orange fyrkant. Skärmläsare får status som text som tidigare.
+- Verifierat med testdata: översikt, detaljvy, mobil 360 px, ljust tema, klick på län och punkt, tangentbord, lagerknappar, kartfil som saknas eller är trasig, SMHI med hämtfel och tomt Polisen-svar. Ingen överflödning vid 320–1920 px och inga sidfel. Polisen kan inte nås från testmiljön, så riktiga koordinater kontrolleras efter första insamlingen.
+
 ## 2.0 beta 6 – Steg 4: jordglob med platslager
 
 Skissen godkändes 2026-12-20 ("Globen ser bra ut, bygg in den i appen"). Globen ersätter den platta jordbävningskartan i översikten (§07 Jordbävningar och platsdata) och visas också i vyerna för jordbävningar, globala naturhändelser och satelliter.
@@ -50,7 +61,7 @@ Skissen godkändes 2026-12-20 ("Globen ser bra ut, bygg in den i appen"). Globen
 - Insamlingen sparar EONET-koordinater (senaste geometrin, medelpunkt för polygoner, kategori på svenska) och ISS-positionen som tal (scripts/places.py, scripts/topics.py).
 - ISS hämtas direkt i webbläsaren från Where the ISS at? utan nyckel, högst en gång per minut. Vid fel visas insamlingens position, märkt "äldre", och felet skrivs ut. Utan kustlinjer, till exempel offline utan cache, visas gradnätet och ett meddelande.
 - Verifierat med testdata: dra, piltangenter, val i listan, lagerknappar, växling och sparat val, satellitvyn med direkt ISS-position, naturhändelsevyn med fel i ISS-hämtningen, ljust tema och kustlinjer som inte kan läsas. Ingen överflödning vid 360–1920 px och inga sidfel. EONET och Where the ISS at? kan inte nås från testmiljön. Riktiga koordinater kontrolleras efter första insamlingen.
-- Kvar i steg 4: Sverigekarta för SMHI och Polisen.
+- Kvar i steg 4: Sverigekarta för SMHI och Polisen (klar i beta 7).
 
 ## 2.0 beta 5 – Diagramskala, källrad och genomgång av luckor
 
