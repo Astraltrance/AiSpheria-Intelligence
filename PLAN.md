@@ -40,9 +40,13 @@ Varje steg görs i grenen, testas enligt AGENTS.md, visas för användaren och s
 4. **Jordglob och platsdata.** S4-skissen hade en ortografisk trådglob för jordbävningar, men implementationen blev en platt karta. Det var en avvikelse som inte stämdes av. Bygg en roterbar glob (dra, piltangenter, centrering på största händelsen, inga animationer vid minskad rörelse). Beslutat 2026-12-20: globen visas först och den platta kartan är ett alternativ man kan växla till. Lägg till lager: jordbävningar, NASA EONET-händelser (insamlingen behöver spara koordinater), ISS-position och senare Sverigekarta för SMHI och Polisen. Klart när: lagren går att slå av och på och fungerar med tangentbord, på mobil och offline.
 5. **Egna ikoner.** Ritningsstil (linjer, raka hörn, signalfärg bara för status): en ikon för vart och ett av de 18 områdena samt för tema, rörelse, inställningar och historik. Inbäddad SVG utan externa bibliotek. Skisser visas för godkännande först.
 
-## 2.0 beta 7.1 – Polisens punkter
+## 2.0 beta 8 – Polisens punkter, mobilmeny och diagramval
 
-Den första insamlingen efter beta 7 (2026-12-21 05:06 UTC) gav koordinater för alla 20 händelser. Polisens position gäller oftast länet, inte orten, så händelser i samma län fick samma punkt. Bara 15 av 20 punkter syntes. Nu sprids händelser på samma plats i en ring runt punkten, och träffytorna ligger i ett lager under punkterna så att ett klick alltid väljer den punkt man pekar på. Verifierat med den riktiga insamlingen: 20 punkter på 20 olika platser, och klick på var och en väljer rätt händelse vid 1440 och 360 px.
+**Mobilmeny med ikoner.** Användaren rapporterade 2026-12-21 att alla ikoner inte syntes i mobilversionen. Mobilmenyn var en rullista, och en rullista kan inte visa ikoner. Den ersattes av knappen "Alla områden", som fäller ut samma lista som sidomenyn med nummer, ikon och status. Listan stängs när man väljer ett område. check_115 testar den nya menyn.
+
+**Diagram av och på i mobilläget.** Knappen "Diagram" i sidhuvudet syns under 1000 px. Avstängd visar översikten bara värden och text: urtavlan, linjalerna, minikurvorna, Kp-skalan och vindcellen ersätts av värdena, och förklaringarna till diagrammen döljs. Kartor, glob och listor visas som vanligt. Valet sparas i webbläsaren och påverkar inte datorläget. Verifierat vid 360 px: valet sparas efter omladdning, inga diagram i översikten när det är avstängt, alla diagram vid 1440 px och ingen överflödning.
+
+**Polisens punkter.** Den första insamlingen efter beta 7 (2026-12-21 05:06 UTC) gav koordinater för alla 20 händelser. Polisens position gäller oftast länet, inte orten, så händelser i samma län fick samma punkt. Bara 15 av 20 punkter syntes. Nu sprids händelser på samma plats i en ring runt punkten, och träffytorna ligger i ett lager under punkterna så att ett klick alltid väljer den punkt man pekar på. Verifierat med den riktiga insamlingen: 20 punkter på 20 olika platser, och klick på var och en väljer rätt händelse vid 1440 och 360 px.
 
 ## 2.0 beta 7 – Steg 4b: Sverigekarta och steg 5: ikoner
 
