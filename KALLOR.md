@@ -88,3 +88,9 @@ Open-Meteo `current=wind_direction_10m,wind_gusts_10m` (grader, varifrån vinden
 - **Naturhändelser:** NASA EONET v3 `events?status=open&days=30&limit=100`. För varje händelse används den senaste geometrin: en punkt som den är, en polygon som medelvärdet av den första ringens hörn. Ogiltiga koordinater hoppas över. Kategorin översätts till svenska med en fast tabell, och okända kategorier blir "Naturhändelse". Titeln visas som källans text (textContent).
 - **ISS:** Where the ISS at? (api.wheretheiss.at, ingen nyckel). Insamlingen sparar positionen vid körningen. Webbläsaren hämtar dessutom `satellites/25544/positions` med tio tidpunkter från −40 till +50 minuter, högst en gång per minut, och ritar spåret som storcirkelbågar. Vid fel används insamlingens position, märkt "äldre".
 - **Kartdata:** Natural Earth 1:110m via world-atlas (geo/land-110m.json), samma fil som den platta kartan.
+
+## Sverigekartan (2.0 beta 7)
+
+- **Länsgränser:** Natural Earth 1:10m admin 1 (public domain), Sveriges 21 län. Förenklade med Douglas–Peucker (tolerans 0,35 enheter) och små öar under 1,5 kvadratenheter borttagna. Projektion: x = (lon − 10,5) · cos 62° · 46, y = (69,4 − lat) · 46. Filen geo/sverige-lan.json byggs med scripts/build_lan.py och ligger i git.
+- **SMHI:** samma ibww-API som tidigare. Länens namn (`areaName.sv`, till exempel "Skåne län") matchas mot kartans län. Nivån tas från `warningLevel.code` (MESSAGE, YELLOW, ORANGE, RED), och länet ritas efter den högsta nivån.
+- **Polisen:** polisen.se/api/events. `location.gps` ("lat,lon") sparas som `lat` och `lon` med fyra decimaler när värdet är två tal inom Sverige (lat 55–69,2, lon 10,5–24,3). Annars utelämnas koordinaterna och punkten ritas vid länets mitt. Polisens koordinater gäller oftast kommunen eller länet, inte en exakt adress.

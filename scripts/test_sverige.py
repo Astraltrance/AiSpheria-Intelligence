@@ -18,6 +18,17 @@ class Sweden(unittest.TestCase):
                      datetime=f'2026-12-17 {hour}:00:00 +01:00') for hour in (9,10)]
         self.assertIn('T10:', next(police(rows))['time'])
 
+    def test_police_gps(self):
+        def row(value):
+            location = {'name':'Stockholms län'} if value is None else {'name':'Stockholms län','gps':value}
+            return dict(name='Test', location=location, summary='', url='/x', datetime='2026-12-20 22:56:00 +01:00')
+        first = next(police([row('59.329324,18.068581')]))
+        self.assertEqual((first['lat'], first['lon']), (59.3293, 18.0686))
+        for broken in (None, '', 'okänd', '59.3', '40.0,18.0', 'x,y', 123):
+            entry = next(police([row(broken)]))
+            self.assertNotIn('lat', entry)
+            self.assertEqual(entry['region'], 'Stockholms län')
+
     def test_notice(self):
         row = next(notices([{'Headline':'VMA', 'Preamble':'<p>Råd</p>', 'Web':'https://example.org'}]))
         self.assertEqual(row['text'], 'Råd')
