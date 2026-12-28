@@ -50,11 +50,18 @@ def gps(location):
     return (round(lat, 4), round(lon, 4)) if 55 <= lat <= 69.2 and 10.5 <= lon <= 24.3 else None
 
 
+def publishable(title):
+    return 'försvunn' not in title.lower()
+
+
 def police(rows):
+    """Rubrik, plats och länk. Beskrivningen kan peka ut enskilda och ligger bara hos Polisen."""
     def stamp(row):
         return dt.datetime.strptime(row['datetime'], '%Y-%m-%d %H:%M:%S %z')
     for row in sorted(rows, key=stamp, reverse=True)[:20]:
-        entry = dict(title=row['name'], text=row['summary'], region=row['location']['name'],
+        if not publishable(row['name']):
+            continue
+        entry = dict(title=row['name'], region=row['location']['name'],
                      time=stamp(row).isoformat(),
                      url=link(POLIS, row['url']))
         point = gps(row['location'])
