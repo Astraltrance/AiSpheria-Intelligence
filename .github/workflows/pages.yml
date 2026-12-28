@@ -15,15 +15,17 @@ concurrency: pages
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: main
-      - uses: actions/configure-pages@v5
-      - run: mkdir public && cp index.html privacy.html app.js manifest.json sw.js ui.css aurora.webp icon.svg public/ && cp -r data geo public/
+          persist-credentials: false
+      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+      - run: mkdir public && cp index.html privacy.html theme.js app.js manifest.json sw.js ui.css aurora.webp icon.svg public/ && cp -r data geo public/
       - name: Check offline cache files
         run: |
           # Varje fil som sw.js förhandshämtar måste finnas, annars misslyckas installationen av offlinecachen
@@ -31,7 +33,7 @@ jobs:
             [ "$f" = "./" ] && continue
             test -f "public/$f" || { echo "::error::public/$f saknas men förhandshämtas i sw.js"; exit 1; }
           done
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:
           path: public
       - name: Wait for Pages artifact metadata
@@ -46,5 +48,5 @@ jobs:
           done
           echo "::error::Pages artifact unavailable after one minute"
           exit 1
-      - uses: actions/deploy-pages@v4
+      - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
         id: deploy

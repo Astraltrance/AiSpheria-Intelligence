@@ -11,6 +11,7 @@
 python -m unittest discover -s scripts
 node --check app.js
 node --check sw.js
+node --check theme.js
 git diff --check
 ```
 

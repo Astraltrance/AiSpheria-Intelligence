@@ -40,6 +40,14 @@ Varje steg görs i grenen, testas enligt AGENTS.md, visas för användaren och s
 4. **Jordglob och platsdata.** S4-skissen hade en ortografisk trådglob för jordbävningar, men implementationen blev en platt karta. Det var en avvikelse som inte stämdes av. Bygg en roterbar glob (dra, piltangenter, centrering på största händelsen, inga animationer vid minskad rörelse). Beslutat 2026-12-20: globen visas först och den platta kartan är ett alternativ man kan växla till. Lägg till lager: jordbävningar, NASA EONET-händelser (insamlingen behöver spara koordinater), ISS-position och senare Sverigekarta för SMHI och Polisen. Klart när: lagren går att slå av och på och fungerar med tangentbord, på mobil och offline.
 5. **Egna ikoner.** Ritningsstil (linjer, raka hörn, signalfärg bara för status): en ikon för vart och ett av de 18 områdena samt för tema, rörelse, inställningar och historik. Inbäddad SVG utan externa bibliotek. Skisser visas för godkännande först.
 
+## 2.0 beta 9 – Säkerhet och integritet
+
+- Ogiltiga tal (NaN, Infinity) från en källa stoppas i insamlingen. Tidigare kunde ett sådant tal göra hela lägesbilden oläsbar.
+- `history.json` gallras: punkter och listor efter 2 dygn, en mätning per sex timmar efter 30 dygn, inget äldre än 400 dygn. Dagsarkiven behåller alla mätningar.
+- Polisens beskrivningar och försvunna personer sparas inte. Äldre dagsarkiv städas vid nästa insamling.
+- Insamlingen körs utan skrivrätt. Ett separat jobb sparar datafilerna. Actions och xlrd är låsta till exakta versioner.
+- Innehållsskydd (CSP) på sidan, och en integritetspolicy som namnger mottagarna och länkas från sidfoten.
+
 ## 2.0 beta 8 – Polisens punkter, mobilmeny och diagramval
 
 **Mobilmeny med ikoner.** Användaren rapporterade 2026-12-21 att alla ikoner inte syntes i mobilversionen. Mobilmenyn var en rullista, och en rullista kan inte visa ikoner. Den ersattes av knappen "Alla områden", som fäller ut samma lista som sidomenyn med nummer, ikon och status. Listan stängs när man väljer ett område. check_115 testar den nya menyn.

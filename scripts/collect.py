@@ -1,8 +1,22 @@
-import json, datetime, pathlib, urllib.request, xml.etree.ElementTree as ET
+import json, datetime, math, pathlib, urllib.request, xml.etree.ElementTree as ET
 P=pathlib.Path('data');P.mkdir(exist_ok=True)
+MAX_BYTES = 20_000_000
 def get(url):
-    with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'AiSpheria-Intelligence/1.11 (+https://github.com/Astraltrance/AiSpheria-Intelligence)'}),timeout=30) as r:return r.read()
-def js(url):return json.loads(get(url))
+    with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'AiSpheria-Intelligence/1.11 (+https://github.com/Astraltrance/AiSpheria-Intelligence)'}),timeout=30) as r:
+        if not r.geturl().startswith('https://'):raise ValueError('Omdirigering utan https')
+        body=r.read(MAX_BYTES+1)
+    if len(body)>MAX_BYTES:raise ValueError('För stort svar')
+    return body
+def reject(name):raise ValueError('Ogiltigt tal '+name)
+# NaN och Infinity är inte giltig JSON i webbläsaren och får aldrig nå de publicerade filerna
+def loads(text):return json.loads(text,parse_constant=reject)
+def dumps(value):return json.dumps(value,ensure_ascii=False,allow_nan=False)
+def js(url):return loads(get(url))
+def finite(value):
+    if isinstance(value,float):return math.isfinite(value)
+    if isinstance(value,dict):return all(map(finite,value.values()))
+    return all(map(finite,value)) if isinstance(value,(list,tuple)) else True
+def error_label(error):return type(error).__name__
 def now():return datetime.datetime.now(datetime.timezone.utc).isoformat()
 from functools import cache
 from zoneinfo import ZoneInfo
@@ -21,10 +35,18 @@ def forecast(url):
         return {}
 
 def collect_module(key, fn):
+    result = read_module(key, fn)
+    if not finite(result):
+        raise ValueError('Ogiltigt tal i svaret')
+    return result
+
+def read_module(key, fn):
     try:
         result = fn()
         if None in result['metrics'].values():
             raise ValueError('Mätvärde saknas')
+        if not finite(result):
+            raise ValueError('Ogiltigt tal i svaret')
         return result
     except (OSError, ValueError, KeyError, TypeError, IndexError):
         if key == 'globalhazards':
@@ -210,17 +232,17 @@ def run_info(data):
 
 
 if __name__ == '__main__':
-    old=json.loads((P/'current.json').read_text()) if (P/'current.json').exists() else {};data={}
+    old=loads((P/'current.json').read_text()) if (P/'current.json').exists() else {};data={}
     for key,fn in [('weather',weather),('solar',solar),('security',security_extended),('disasters',disasters),('astronomy',astronomy),('environment',environment),('energy',energy),('hydrology',hydrology),('solarwind',solarwind),('economy',economy),('fuel',lambda: fuel(get, previous=old.get('data',{}).get('fuel'))),('climate',climate),('globalhazards',globalhazards),('cyber',cyber),('satellites',lambda: satellites(js)),('transport',lambda: transport(js)),*[(topic,lambda topic=topic: reports(topic,get)) for topic in FEEDS]]:
         try:data[key]={**collect_module(key, fn),'time':now()}
-        except Exception as e:data[key]={**old.get('data',{}).get(key,{}),'error':type(e).__name__+': '+str(e)}
-    record={'time':now(),'data':data,'run':run_info(data)};(P/'current.json').write_text(json.dumps(record,ensure_ascii=False));h=json.loads((P/'history.json').read_text()) if (P/'history.json').exists() else [];snapshot = {k:v for k,v in data.items() if not v.get('error')}
+        except Exception as e:data[key]={**old.get('data',{}).get(key,{}),'error':error_label(e)};print('::warning::'+key+' '+error_label(e))
+    record={'time':now(),'data':data,'run':run_info(data)};(P/'current.json').write_text(dumps(record));h=loads((P/'history.json').read_text()) if (P/'history.json').exists() else [];snapshot = {k:v for k,v in data.items() if not v.get('error')}
     if 'security' in snapshot:
         snapshot['security'] = {k:v for k,v in snapshot['security'].items() if k not in ('feeds','bulletins')}
     for key in (*FEEDS, 'satellites','transport'):
         if key in snapshot:
             snapshot[key] = {k:v for k,v in snapshot[key].items() if k not in ('entries','items')}
     h.append({'time':record['time'],'data':snapshot,'run':record['run']})
-    (P/'history.json').write_text(json.dumps(h[-9000:],ensure_ascii=False));
-    from daily import archive
+    from daily import archive, compact
+    (P/'history.json').write_text(dumps(compact(h)))
     archive(P/'archive', record, h)
