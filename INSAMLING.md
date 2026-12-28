@@ -10,12 +10,12 @@ Det kostar inget och kräver ingen dator, telefon eller NAS som står på. Upps�
 
 1. Öppna GitHub → profilbilden → **Settings** → **Developer settings** → **Personal access tokens** → **Fine-grained tokens** → **Generate new token**.
 2. **Token name:** `AiSpheria insamling Apps Script`.
-3. **Expiration:** välj längsta tillåtna tid och skriv upp slutdatumet i din kalender. Se avsnittet Underhåll.
+3. **Expiration:** välj 90 dagar och skriv upp slutdatumet i din kalender. Se avsnittet Underhåll.
 4. **Repository access:** **Only select repositories** → välj `Astraltrance/AiSpheria-Intelligence`.
 5. **Permissions** → **Repository permissions** → **Actions:** **Read and write**. Låt allt annat vara. GitHub lägger själv till *Metadata: Read*.
 6. Tryck **Generate token** och kopiera token. Den visas bara en gång.
 
-Token kan bara starta och läsa arbetsflöden i det här repot. Den kan inte ändra kod eller data. Klistra aldrig in den i chatten, i git eller i koden.
+Token gäller bara GitHub Actions i det här repot. Den kan starta, avbryta och stänga av arbetsflöden och radera körningar och loggar. Den kan inte ändra kod eller data direkt. Klistra aldrig in den i chatten, i git eller i koden.
 
 ## 2. Skapa skriptet
 

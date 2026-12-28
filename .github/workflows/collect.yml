@@ -4,20 +4,51 @@ on:
   schedule:
     - cron: '17 * * * *'
 permissions:
-  contents: write
+  contents: read
 concurrency: collect
 jobs:
+  # Läser externa källor och kör ett tredjepartspaket. Har därför ingen skrivrätt till repot.
   collect:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       # Senaste main när jobbet startar, inte main när körningen beställdes.
       # Annars bygger en körning som köat bakom en annan på gammal data och pushen nekas.
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: main
-      # xlrd läser EIA:s Excel-fil med oljepriset (fast version, ingen nyckel)
-      - run: pip install xlrd==2.0.1
+          persist-credentials: false
+      # xlrd läser EIA:s Excel-fil med oljepriset (fast version med kontrollsumma, ingen nyckel)
+      - run: |
+          pip install --require-hashes --only-binary=:all: -r scripts/requirements.txt
       - run: python scripts/collect.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: data
+          path: data
+          retention-days: 1
+          if-no-files-found: error
+
+  publish:
+    needs: collect
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: main
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: data
+          path: data
+      - name: Allow only valid JSON files
+        run: |
+          if find data -type l | grep -q . || find data -type f ! -name '*.json' | grep -q .; then
+            echo "::error::Oväntad fil i insamlad data"; exit 1
+          fi
+          find data -name '*.json' -print0 | xargs -0 -n1 jq empty
       - run: |
           git config user.name 'AiSpheria collector'
           git config user.email 'actions@users.noreply.github.com'
