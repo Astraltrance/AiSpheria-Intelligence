@@ -48,13 +48,13 @@ jobs:
           done
           echo "::error::Pages artifact unavailable after one minute"
           exit 1
-      - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         id: deploy
         continue-on-error: true
       # GitHub hittar ibland inte paketet direkt efter uppladdningen. Vänta och försök en gång till.
       - name: Wait before retrying
         if: steps.deploy.outcome == 'failure'
         run: sleep 30
-      - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         id: retry
         if: steps.deploy.outcome == 'failure'
