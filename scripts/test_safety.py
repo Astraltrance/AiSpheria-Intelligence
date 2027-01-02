@@ -139,6 +139,14 @@ class Workflows(unittest.TestCase):
             for use in re.findall(r'uses: (\S+)', path.read_text(encoding='utf-8')):
                 self.assertRegex(use, r'@[0-9a-f]{40}$', path.name)
 
+    def test_failed_deploy_is_tried_once_more(self):
+        text = (ROOT/'.github/workflows/pages.yml').read_text(encoding='utf-8')
+        first, second = text.split('actions/deploy-pages@')[1:]
+        self.assertIn('id: deploy\n        continue-on-error: true', first)
+        self.assertIn("if: steps.deploy.outcome == 'failure'", first)
+        self.assertIn('id: retry', second)
+        self.assertNotIn('continue-on-error', second)   # misslyckas även det andra försöket ska det synas
+
     def test_collecting_job_cannot_write(self):
         text = (ROOT/'.github/workflows/collect.yml').read_text(encoding='utf-8')
         collecting, publishing = text.split('\n  publish:\n')

@@ -47,6 +47,7 @@ Varje steg görs i grenen, testas enligt AGENTS.md, visas för användaren och s
 - Polisens beskrivningar och försvunna personer sparas inte. Äldre dagsarkiv städas vid nästa insamling.
 - Insamlingen körs utan skrivrätt. Ett separat jobb sparar datafilerna. Actions och xlrd är låsta till exakta versioner.
 - Innehållsskydd (CSP) på sidan, och en integritetspolicy som namnger mottagarna och länkas från sidfoten.
+- Publiceringen försöker en gång till efter 30 sekunder om GitHub inte hittar sidans paket (2027-01-02).
 
 ## 2.0 beta 8 – Polisens punkter, mobilmeny och diagramval
 
